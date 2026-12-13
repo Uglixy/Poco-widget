@@ -7,6 +7,7 @@
 #
 #  bash setup.sh        — создать ./ScheduleWidget
 #  bash setup.sh --git  — то же + git init + первый коммит
+#  SKIP_WRAPPER=1       — не генерировать gradle wrapper (используется в CI)
 # ============================================================================
 set -euo pipefail
 
@@ -21,7 +22,7 @@ mkdir -p "$ROOT/app/src/main/res/mipmap-anydpi-v26"
 cd "$ROOT"
 
 # ---------------------------------------------------------------------------
-# 1. CI
+# 1. CI — САМОЛЕЧЕНИЕ: если есть setup.sh, пересоздаём проект и собираем его
 # ---------------------------------------------------------------------------
 cat > .github/workflows/build.yml <<'EOF'
 name: Build ScheduleWidget APK
@@ -51,14 +52,29 @@ jobs:
         with:
           gradle-version: '8.10.2'
 
+      - name: Prepare project (self-healing)
+        run: |
+          if [ -f setup.sh ]; then
+            SKIP_WRAPPER=1 bash setup.sh
+            echo "PROJECT_DIR=ScheduleWidget" >> "$GITHUB_ENV"
+          elif [ -f settings.gradle.kts ]; then
+            echo "PROJECT_DIR=." >> "$GITHUB_ENV"
+          elif [ -f ScheduleWidget/settings.gradle.kts ]; then
+            echo "PROJECT_DIR=ScheduleWidget" >> "$GITHUB_ENV"
+          else
+            echo "::error::Не найден ни setup.sh, ни settings.gradle.kts"
+            exit 1
+          fi
+
       - name: Build debug APK
+        working-directory: ${{ env.PROJECT_DIR }}
         run: gradle assembleDebug --no-daemon --stacktrace
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: ScheduleWidget-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
 EOF
@@ -240,7 +256,7 @@ cat > app/src/main/res/xml/schedule_widget_info.xml <<'EOF'
 EOF
 
 # ---------------------------------------------------------------------------
-# 4. ПОЛНЫЙ виджет 4x2 (строки генерируются циклом — теги симметричны)
+# 4. ПОЛНЫЙ виджет 4x2 (строки генерируются циклом)
 # ---------------------------------------------------------------------------
 {
 cat <<'EOF'
@@ -484,8 +500,7 @@ EOF
 } > app/src/main/res/layout/widget_schedule.xml
 
 # ---------------------------------------------------------------------------
-# 5. КОМПАКТНЫЙ 2x2 — widget_schedule_compact.xml (все теги закрыты)
-#    Порядок закрытия в конце: texts -> row3 -> vertical -> card -> root
+# 5. КОМПАКТНЫЙ 2x2 — ПОЛНОСТЬЮ закрытый файл
 # ---------------------------------------------------------------------------
 cat > app/src/main/res/layout/widget_schedule_compact.xml <<'EOF'
 <?xml version="1.0" encoding="utf-8"?>
@@ -517,19 +532,4 @@ cat > app/src/main/res/layout/widget_schedule_compact.xml <<'EOF'
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical">
-
-                <TextView
-                    android:id="@+id/status"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="ИДЁТ УРОК"
-                    android:textColor="#3B82F6"
-                    android:textSize="9.5sp"
-                    android:textStyle="bold"
-                    android:letterSpacing="0.08"
-                    android:maxLines="1"
-                    android:ellipsize="end"
-                    android:in
+                andr
