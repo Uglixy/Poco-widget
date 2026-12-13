@@ -1,5 +1,4 @@
-name: Build ScheduleWidget APK
-
+name: Build APK
 on:
   push:
   workflow_dispatch:
@@ -9,70 +8,29 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Run setup script
-        run: bash setup.sh || true
-
-      - name: Fix targetSdk, compact layout and missing resources
+      - name: Prepare Gradle
         run: |
-          sed -i 's/targetSdk = 35/targetSdk = 34/g' ScheduleWidget/app/build.gradle.kts
-          cp ScheduleWidget/app/src/main/res/layout/widget_schedule.xml ScheduleWidget/app/src/main/res/layout/widget_schedule_compact.xml
-          mkdir -p ScheduleWidget/app/src/main/res/values ScheduleWidget/app/src/main/res/mipmap-anydpi-v26 ScheduleWidget/app/src/main/res/drawable
-
-          cat > ScheduleWidget/app/src/main/res/values/strings.xml << 'EOF'
-          <resources>
-              <string name="app_name">Виджет Расписания</string>
-              <string name="widget_label">Расписание 4x2</string>
-              <string name="widget_description">Умный виджет уроков</string>
-          </resources>
-          EOF
-
-          cat > ScheduleWidget/app/src/main/res/values/styles.xml << 'EOF'
-          <resources>
-              <style name="AppTheme" parent="android:Theme.Material.NoActionBar" />
-              <style name="HomeworkDialog" parent="android:Theme.Material.Dialog" />
-          </resources>
-          EOF
-
-          cat > ScheduleWidget/app/src/main/res/drawable/ic_launcher_bg.xml << 'EOF'
-          <shape xmlns:android="http://android.com" android:shape="rectangle">
-              <solid android:color="#3B82F6" />
-          </shape>
-          EOF
-
-          cat > ScheduleWidget/app/src/main/res/drawable/ic_launcher_fg.xml << 'EOF'
-          <vector xmlns:android="http://android.com" android:width="108dp" android:height="108dp" android:viewportWidth="24" android:viewportHeight="24">
-              <path android:fillColor="#FFFFFF" android:pathData="M19,3h-1V1h-2v2H8V1H6v2H5c-1.11,0 -1.99,0.9 -1.99,2L3,19c0,1.1 0.89,2 2,2h14c1.1,0 2,-0.9 2,-2V5c0,-1.1 -0.9,-2 -2,-2zm0,16H5V8h14v11z" />
-          </vector>
-          EOF
-
-          cat > ScheduleWidget/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml << 'EOF'
-          <adaptive-icon xmlns:android="http://android.com">
-              <background android:drawable="@drawable/ic_launcher_bg" />
-              <foreground android:drawable="@drawable/ic_launcher_fg" />
-          </adaptive-icon>
-          EOF
-
-          cp ScheduleWidget/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml ScheduleWidget/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
-
-      - name: Set up Java 17
-        uses: actions/setup-java@v4
+          mkdir -p App/src/main/java/com/poco/w App/src/main/res/layout App/src/main/res/drawable App/src/main/res/xml
+          cp w_manifest.xml App/src/main/AndroidManifest.xml
+          cp w_info.xml App/src/main/res/xml/info.xml
+          cp w_bg.xml App/src/main/res/drawable/bg.xml
+          cp w_btn.xml App/src/main/res/drawable/btn.xml
+          cp w_layout.xml App/src/main/res/layout/widget.xml
+          cp Widget.kt App/src/main/java/com/poco/w/Widget.kt
+          printf 'pluginManagement{repositories{google();mavenCentral();gradlePluginPortal()}}\ndependencyResolutionManagement{repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS);repositories{google();mavenCentral()}}\ninclude(":App")\n' > settings.gradle.kts
+          printf 'plugins{id("com.android.application") version "8.7.2" apply false;id("org.jetbrains.kotlin.android") version "2.0.21" apply false}\n' > build.gradle.kts
+          printf 'org.gradle.jvmargs=-Xmx2048m\nandroid.useAndroidX=true\n' > gradle.properties
+          printf 'plugins{id("com.android.application");id("org.jetbrains.kotlin.android")}\nandroid{namespace="com.poco.w";compileSdk=34;defaultConfig{applicationId="com.poco.w";minSdk=26;targetSdk=34;versionCode=1;versionName="1.0"};compileOptions{sourceCompatibility=JavaVersion.VERSION_17;targetCompatibility=JavaVersion.VERSION_17};kotlinOptions{jvmTarget="17"}}\n' > App/build.gradle.kts
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
-      - name: Set up Gradle 8.10.2
-        uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.10.2'
-
-      - name: Build debug APK
-        working-directory: ScheduleWidget
-        run: gradle assembleDebug --no-daemon --stacktrace
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+      - run: gradle assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
         with:
           name: ScheduleWidget-APK
-          path: ScheduleWidget/app/build/outputs/apk/debug/app-debug.apk
+          path: App/build/outputs/apk/debug/App-debug.apk
           
