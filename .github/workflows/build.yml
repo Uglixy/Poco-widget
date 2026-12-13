@@ -10,10 +10,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Run setup and fix scripts
+      - name: Run setup script
+        run: bash setup.sh || true
+
+      - name: Fix targetSdk for HyperOS
         run: |
-          bash setup.sh || true
-          bash fix.sh
+          sed -i 's/targetSdk = 35/targetSdk = 34/g' ScheduleWidget/app/build.gradle.kts
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
