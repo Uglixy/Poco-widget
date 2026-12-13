@@ -21,7 +21,7 @@ mkdir -p "$ROOT/app/src/main/res/mipmap-anydpi-v26"
 cd "$ROOT"
 
 # ---------------------------------------------------------------------------
-# 1. CI: temurin 17 + gradle 8.10.2 -> артефакт ScheduleWidget-APK
+# 1. CI
 # ---------------------------------------------------------------------------
 cat > .github/workflows/build.yml <<'EOF'
 name: Build ScheduleWidget APK
@@ -133,7 +133,6 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
 }
-// Ноль внешних зависимостей — только framework API (org.json, java.time входят в платформу).
 EOF
 
 cat > app/proguard-rules.pro <<'EOF'
@@ -152,7 +151,7 @@ captures/
 EOF
 
 # ---------------------------------------------------------------------------
-# 3. Manifest + виджет-инфо (сжатие до 2x2)
+# 3. Manifest + widget info
 # ---------------------------------------------------------------------------
 cat > app/src/main/AndroidManifest.xml <<'EOF'
 <?xml version="1.0" encoding="utf-8"?>
@@ -241,9 +240,7 @@ cat > app/src/main/res/xml/schedule_widget_info.xml <<'EOF'
 EOF
 
 # ---------------------------------------------------------------------------
-# 4. ПОЛНЫЙ виджет 4x2.
-#    Строки уроков генерируются циклом — структура тегов гарантированно
-#    симметрична (именно здесь раньше была незакрытая ветка).
+# 4. ПОЛНЫЙ виджет 4x2 (строки генерируются циклом — теги симметричны)
 # ---------------------------------------------------------------------------
 {
 cat <<'EOF'
@@ -268,7 +265,6 @@ cat <<'EOF'
         android:baselineAligned="false"
         android:padding="12dp">
 
-        <!-- Левая колонка -->
         <RelativeLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"
@@ -368,7 +364,6 @@ cat <<'EOF'
             </LinearLayout>
         </RelativeLayout>
 
-        <!-- Правая колонка -->
         <RelativeLayout
             android:layout_width="124dp"
             android:layout_height="match_parent"
@@ -489,9 +484,10 @@ EOF
 } > app/src/main/res/layout/widget_schedule.xml
 
 # ---------------------------------------------------------------------------
-# 5. КОМПАКТНЫЙ виджет 2x2 (widget_compact.xml) — структура проверена
+# 5. КОМПАКТНЫЙ 2x2 — widget_schedule_compact.xml (все теги закрыты)
+#    Порядок закрытия в конце: texts -> row3 -> vertical -> card -> root
 # ---------------------------------------------------------------------------
-cat > app/src/main/res/layout/widget_compact.xml <<'EOF'
+cat > app/src/main/res/layout/widget_schedule_compact.xml <<'EOF'
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/root"
@@ -531,4 +527,9 @@ cat > app/src/main/res/layout/widget_compact.xml <<'EOF'
                     android:layout_weight="1"
                     android:text="ИДЁТ УРОК"
                     android:textColor="#3B82F6"
-                
+                    android:textSize="9.5sp"
+                    android:textStyle="bold"
+                    android:letterSpacing="0.08"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:in
