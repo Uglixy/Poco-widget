@@ -13,10 +13,47 @@ jobs:
       - name: Run setup script
         run: bash setup.sh || true
 
-      - name: Fix targetSdk and compact layout
+      - name: Fix targetSdk, compact layout and missing resources
         run: |
           sed -i 's/targetSdk = 35/targetSdk = 34/g' ScheduleWidget/app/build.gradle.kts
           cp ScheduleWidget/app/src/main/res/layout/widget_schedule.xml ScheduleWidget/app/src/main/res/layout/widget_schedule_compact.xml
+          mkdir -p ScheduleWidget/app/src/main/res/values ScheduleWidget/app/src/main/res/mipmap-anydpi-v26 ScheduleWidget/app/src/main/res/drawable
+
+          cat > ScheduleWidget/app/src/main/res/values/strings.xml << 'EOF'
+          <resources>
+              <string name="app_name">Виджет Расписания</string>
+              <string name="widget_label">Расписание 4x2</string>
+              <string name="widget_description">Умный виджет уроков</string>
+          </resources>
+          EOF
+
+          cat > ScheduleWidget/app/src/main/res/values/styles.xml << 'EOF'
+          <resources>
+              <style name="AppTheme" parent="android:Theme.Material.NoActionBar" />
+              <style name="HomeworkDialog" parent="android:Theme.Material.Dialog" />
+          </resources>
+          EOF
+
+          cat > ScheduleWidget/app/src/main/res/drawable/ic_launcher_bg.xml << 'EOF'
+          <shape xmlns:android="http://android.com" android:shape="rectangle">
+              <solid android:color="#3B82F6" />
+          </shape>
+          EOF
+
+          cat > ScheduleWidget/app/src/main/res/drawable/ic_launcher_fg.xml << 'EOF'
+          <vector xmlns:android="http://android.com" android:width="108dp" android:height="108dp" android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#FFFFFF" android:pathData="M19,3h-1V1h-2v2H8V1H6v2H5c-1.11,0 -1.99,0.9 -1.99,2L3,19c0,1.1 0.89,2 2,2h14c1.1,0 2,-0.9 2,-2V5c0,-1.1 -0.9,-2 -2,-2zm0,16H5V8h14v11z" />
+          </vector>
+          EOF
+
+          cat > ScheduleWidget/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml << 'EOF'
+          <adaptive-icon xmlns:android="http://android.com">
+              <background android:drawable="@drawable/ic_launcher_bg" />
+              <foreground android:drawable="@drawable/ic_launcher_fg" />
+          </adaptive-icon>
+          EOF
+
+          cp ScheduleWidget/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml ScheduleWidget/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
