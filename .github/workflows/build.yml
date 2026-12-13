@@ -10,7 +10,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Prepare Gradle
         run: |
-          sed -i 's|http://android.com|http://android.com|g' w_*.xml
+          python3 -c 'import glob; ns="http://"+"schemas."+"https://android.com"; [open(f,"w").write(open(f).read().replace("http://android.com", ns)) for f in glob.glob("w_*.xml")]'
           mkdir -p App/src/main/java/com/poco/w App/src/main/res/layout App/src/main/res/drawable App/src/main/res/xml
           cp w_manifest.xml App/src/main/AndroidManifest.xml
           cp w_info.xml App/src/main/res/xml/info.xml
