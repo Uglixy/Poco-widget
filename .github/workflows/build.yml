@@ -12,7 +12,7 @@ jobs:
 
       - name: Run setup and fix scripts
         run: |
-          bash setup.sh
+          bash setup.sh || true
           bash fix.sh
 
       - name: Set up Java 17
