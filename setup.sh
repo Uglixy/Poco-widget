@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # ============================================================================
 #  ScheduleWidget 3.0 — расписание уроков для HyperOS (POCO X8 Pro)
-#  4x2 / 2x2 · кастомные цвета/прозрачность/углы · 2 недели · сокращённые
-#  звонки · каникулы · кабинеты · ДЗ-заметки · экспорт/импорт JSON
+#  4x2 / 2x2 · цвета/прозрачность/углы · 2 недели · сокращённые звонки
+#  каникулы · кабинеты · ДЗ-заметки · экспорт/импорт JSON
 #  Kotlin 2.0.21 · AGP 8.7.2 · Gradle 8.10.2 · minSdk 26 · target/compileSdk 35
 #
 #  bash setup.sh        — создать ./ScheduleWidget
@@ -241,9 +241,12 @@ cat > app/src/main/res/xml/schedule_widget_info.xml <<'EOF'
 EOF
 
 # ---------------------------------------------------------------------------
-# 4. Верстка виджета: полный 4x2 (8 строк уроков с бейджами кабинетов)
+# 4. ПОЛНЫЙ виджет 4x2.
+#    Строки уроков генерируются циклом — структура тегов гарантированно
+#    симметрична (именно здесь раньше была незакрытая ветка).
 # ---------------------------------------------------------------------------
-cat > app/src/main/res/layout/widget_schedule.xml <<'EOF'
+{
+cat <<'EOF'
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/root"
@@ -422,30 +425,110 @@ cat > app/src/main/res/layout/widget_schedule.xml <<'EOF'
                 android:layout_marginTop="5dp"
                 android:layout_marginBottom="4dp"
                 android:orientation="vertical">
+EOF
 
-                <LinearLayout android:id="@+id/row_0" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:orientation="horizontal" android:gravity="center_vertical">
-                    <TextView android:id="@+id/lesson_0" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="1. Алгебра" android:textColor="#C9D2E3" android:textSize="10.5sp" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false"/>
-                    <FrameLayout android:id="@+id/badge_wrap_0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="4dp" android:visibility="gone">
-                        <ImageView android:id="@+id/badge_bg_0" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:importantForAccessibility="no"/>
-                        <TextView android:id="@+id/badge_0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="5dp" android:paddingEnd="5dp" android:paddingTop="1dp" android:paddingBottom="1dp" android:textSize="9sp" android:textStyle="bold" android:maxLines="1" android:includeFontPadding="false"/>
+row_texts=("1. Алгебра" "2. Русский язык" "3. Литература" "4. Английский язык" "" "" "" "")
+for i in 0 1 2 3 4 5 6 7; do
+  if [ "$i" -lt 4 ]; then vis="visible"; else vis="gone"; fi
+  text="${row_texts[$i]}"
+  cat <<EOF
+                <LinearLayout
+                    android:id="@+id/row_$i"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:visibility="$vis">
+                    <TextView
+                        android:id="@+id/lesson_$i"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="$text"
+                        android:textColor="#C9D2E3"
+                        android:textSize="10.5sp"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:includeFontPadding="false"/>
+                    <FrameLayout
+                        android:id="@+id/badge_wrap_$i"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="4dp"
+                        android:visibility="gone">
+                        <ImageView
+                            android:id="@+id/badge_bg_$i"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:scaleType="fitXY"
+                            android:importantForAccessibility="no"/>
+                        <TextView
+                            android:id="@+id/badge_$i"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:paddingStart="5dp"
+                            android:paddingEnd="5dp"
+                            android:paddingTop="1dp"
+                            android:paddingBottom="1dp"
+                            android:textSize="9sp"
+                            android:textStyle="bold"
+                            android:maxLines="1"
+                            android:includeFontPadding="false"/>
                     </FrameLayout>
                 </LinearLayout>
+EOF
+done
 
-                <LinearLayout android:id="@+id/row_1" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:orientation="horizontal" android:gravity="center_vertical">
-                    <TextView android:id="@+id/lesson_1" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="2. Русский язык" android:textColor="#C9D2E3" android:textSize="10.5sp" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false"/>
-                    <FrameLayout android:id="@+id/badge_wrap_1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="4dp" android:visibility="gone">
-                        <ImageView android:id="@+id/badge_bg_1" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:importantForAccessibility="no"/>
-                        <TextView android:id="@+id/badge_1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="5dp" android:paddingEnd="5dp" android:paddingTop="1dp" android:paddingBottom="1dp" android:textSize="9sp" android:textStyle="bold" android:maxLines="1" android:includeFontPadding="false"/>
-                    </FrameLayout>
-                </LinearLayout>
+cat <<'EOF'
+            </LinearLayout>
+        </RelativeLayout>
+    </LinearLayout>
+</FrameLayout>
+EOF
+} > app/src/main/res/layout/widget_schedule.xml
 
-                <LinearLayout android:id="@+id/row_2" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:orientation="horizontal" android:gravity="center_vertical">
-                    <TextView android:id="@+id/lesson_2" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="3. Литература" android:textColor="#C9D2E3" android:textSize="10.5sp" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false"/>
-                    <FrameLayout android:id="@+id/badge_wrap_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="4dp" android:visibility="gone">
-                        <ImageView android:id="@+id/badge_bg_2" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:importantForAccessibility="no"/>
-                        <TextView android:id="@+id/badge_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="5dp" android:paddingEnd="5dp" android:paddingTop="1dp" android:paddingBottom="1dp" android:textSize="9sp" android:textStyle="bold" android:maxLines="1" android:includeFontPadding="false"/>
-                    </FrameLayout>
-                </LinearLayout>
+# ---------------------------------------------------------------------------
+# 5. КОМПАКТНЫЙ виджет 2x2 (widget_compact.xml) — структура проверена
+# ---------------------------------------------------------------------------
+cat > app/src/main/res/layout/widget_compact.xml <<'EOF'
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
 
-                <LinearLayout android:id="@+id/row_3" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:orientation="horizontal" android:gravity="center_vertical">
-                    <TextView android:id="@+id/lesson_3" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="4. Английский язык" android:textColor="#C
+    <FrameLayout
+        android:id="@+id/card"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_gravity="center"
+        android:background="@drawable/widget_bg">
+
+        <ImageView
+            android:id="@+id/bg_image"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="fitXY"
+            android:importantForAccessibility="no"/>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:padding="10dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <TextView
+                    android:id="@+id/status"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="ИДЁТ УРОК"
+                    android:textColor="#3B82F6"
+                
