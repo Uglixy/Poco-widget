@@ -13,9 +13,10 @@ jobs:
       - name: Run setup script
         run: bash setup.sh || true
 
-      - name: Fix targetSdk for HyperOS
+      - name: Fix targetSdk and compact layout
         run: |
           sed -i 's/targetSdk = 35/targetSdk = 34/g' ScheduleWidget/app/build.gradle.kts
+          cp ScheduleWidget/app/src/main/res/layout/widget_schedule.xml ScheduleWidget/app/src/main/res/layout/widget_schedule_compact.xml
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
