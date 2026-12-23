@@ -353,7 +353,38 @@ class MainActivity : Activity() {
             line.addView(value("${i + 1}"))
             val today = LocalDate.now().dayOfWeek.value - 1
             if (state.phase == Phase.LESSON && day == today && state.current == i) tint { line.background = round(alpha(it, .2f), 18) }
+            line.tag = i
             line.pressable { editLesson(i) }
+            line.setOnLongClickListener { v ->
+                val clip = android.content.ClipData.newPlainText("lesson_index", i.toString())
+                if (Build.VERSION.SDK_INT >= 24) v.startDragAndDrop(clip, View.DragShadowBuilder(v), null, 0)
+                else @Suppress("DEPRECATION") v.startDrag(clip, View.DragShadowBuilder(v), null, 0)
+                true
+            }
+            line.setOnDragListener { v, event ->
+                when (event.action) {
+                    android.view.DragEvent.ACTION_DRAG_STARTED -> event.clipDescription?.hasMimeType("text/plain") == true
+                    android.view.DragEvent.ACTION_DRAG_ENTERED -> { v.alpha = .58f; true }
+                    android.view.DragEvent.ACTION_DRAG_EXITED -> { v.alpha = 1f; true }
+                    android.view.DragEvent.ACTION_DROP -> {
+                        val from = event.clipData.getItemAt(0).text.toString().toIntOrNull()
+                        val to = v.tag as? Int
+                        if (from != null && to != null && from in lessons.indices && to in lessons.indices && from != to) {
+                            val reordered = lessons.toMutableList()
+                            val source = reordered[from]
+                            val target = reordered[to]
+                            reordered[from] = source.copy(subject = target.subject, room = target.room)
+                            reordered[to] = target.copy(subject = source.subject, room = source.room)
+                            Schedule.save(this@MainActivity, day, reordered)
+                            saved()
+                        }
+                        v.alpha = 1f
+                        true
+                    }
+                    android.view.DragEvent.ACTION_DRAG_ENDED -> { v.alpha = 1f; true }
+                    else -> false
+                }
+            }
             list.addView(line)
         }
         root.addView(list, lp(top = 12))
@@ -471,6 +502,14 @@ class MainActivity : Activity() {
                             Schedule.save(this@MainActivity, day, lessons.filterIndexed { i, _ -> i != index })
                             dialog.dismiss()
                             saved()
+                            AlertDialog.Builder(this@MainActivity, android.R.style.Theme_Material_Dialog_Alert)
+                                .setMessage("Урок удалён")
+                                .setPositiveButton("Отменить") { _, _ ->
+                                    Schedule.save(this@MainActivity, day, lessons)
+                                    saved()
+                                }
+                                .setNegativeButton("Готово", null)
+                                .show()
                         }
                         .setNegativeButton("Отмена", null)
                         .show()
