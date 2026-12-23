@@ -40,6 +40,10 @@ class ResolverTest {
             ),
             TextScheduleParser.parse("1. Физика 201, 2. Алгебра каб 305, 3. Английский язык")
         )
+        assertEquals(
+            listOf(TextScheduleParser.Entry(1, "Физика", "201"), TextScheduleParser.Entry(2, "Алгебра", "305")),
+            TextScheduleParser.parse("1. Физика 201\n2. Алгебра 305")
+        )
     }
 
     @Test fun empty() {
