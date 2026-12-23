@@ -64,8 +64,15 @@ object AlternateWeeks {
         val week = monday.get(WeekFields.ISO.weekOfWeekBasedYear())
         return if (week % 2 == 0) "B" else "A"
     }
-    fun selected(c: Context): String = Schedule.prefs(c).getString("alternate_selected", current()) ?: current()
-    fun select(c: Context, value: String) { Schedule.prefs(c).edit().putString("alternate_selected", value).apply() }
+    fun selected(c: Context): String {
+        val p = Schedule.prefs(c)
+        val monday = LocalDate.now().with(java.time.DayOfWeek.MONDAY).toString()
+        return if (p.getString("alternate_monday", null) == monday) p.getString("alternate_selected", current()) ?: current() else current()
+    }
+    fun select(c: Context, value: String) {
+        val monday = LocalDate.now().with(java.time.DayOfWeek.MONDAY).toString()
+        Schedule.prefs(c).edit().putString("alternate_selected", value).putString("alternate_monday", monday).apply()
+    }
 }
 
 object VacationDate {
