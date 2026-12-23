@@ -231,7 +231,7 @@ EOF
 cat > app/src/main/res/xml/schedule_widget_info.xml <<'EOF'
 <?xml version="1.0" encoding="utf-8"?>
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
- android:minWidth="250dp" android:minHeight="110dp"
+ android:minWidth="250dp" android:minHeight="120dp"
  android:minResizeWidth="110dp" android:minResizeHeight="110dp"
  android:targetCellWidth="4" android:targetCellHeight="2"
  android:updatePeriodMillis="1800000"
@@ -247,7 +247,7 @@ cat > app/src/main/res/layout/widget_schedule.xml <<'EOF'
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root"
  android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal"
- android:background="@drawable/widget_bg" android:padding="10dp" android:baselineAligned="false">
+ android:background="@drawable/widget_bg" android:padding="6dp" android:baselineAligned="false">
  <RelativeLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1">
   <LinearLayout android:id="@+id/status_row" android:layout_width="match_parent" android:layout_height="wrap_content"
    android:layout_alignParentTop="true" android:orientation="horizontal" android:gravity="center_vertical">
@@ -279,12 +279,12 @@ cat > app/src/main/res/layout/widget_schedule.xml <<'EOF'
  </RelativeLayout>
  <RelativeLayout android:layout_width="126dp" android:layout_height="match_parent" android:layout_marginStart="8dp">
   <TextView android:id="@+id/day" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_alignParentTop="true"
-   android:layout_alignParentEnd="true" android:text="ПН" android:textColor="#8B93A7" android:textSize="11sp" android:textStyle="bold" android:letterSpacing="0.12"/>
-  <TextView android:id="@+id/btn_next_day" android:layout_width="32dp" android:layout_height="32dp" android:layout_alignParentBottom="true"
+   android:layout_alignParentStart="true" android:text="ПН" android:textColor="#8B93A7" android:textSize="11sp" android:textStyle="bold" android:letterSpacing="0.12"/>
+  <TextView android:id="@+id/btn_next_day" android:layout_width="22dp" android:layout_height="22dp" android:layout_alignParentTop="true"
    android:layout_alignParentEnd="true" android:background="@drawable/btn_circle" android:gravity="center" android:text="↻"
-   android:textColor="#C9D2E3" android:textSize="16sp" android:textStyle="bold" android:contentDescription="@string/btn_day_desc"/>
+   android:textColor="#C9D2E3" android:textSize="12sp" android:textStyle="bold" android:contentDescription="@string/btn_day_desc"/>
   <LinearLayout android:id="@+id/lessons_container" android:layout_width="match_parent" android:layout_height="match_parent"
-   android:layout_below="@id/day" android:layout_above="@id/btn_next_day" android:layout_marginTop="3dp" android:layout_marginBottom="2dp"
+   android:layout_below="@id/day" android:layout_marginTop="3dp"
    android:orientation="vertical" android:gravity="top"/>
  </RelativeLayout>
 </LinearLayout>
@@ -293,9 +293,9 @@ cat > app/src/main/res/layout/widget_lesson_row.xml <<'EOF'
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="0dp"
  android:layout_weight="1" android:minHeight="0dp" android:orientation="horizontal" android:gravity="center_vertical">
- <ImageView android:id="@+id/lesson_icon" android:layout_width="16dp" android:layout_height="16dp" android:layout_marginEnd="3dp" android:src="@drawable/ic_default"/>
+ <ImageView android:id="@+id/lesson_icon" android:layout_width="12dp" android:layout_height="12dp" android:layout_marginEnd="3dp" android:src="@drawable/ic_default"/>
  <TextView android:id="@+id/lesson_name" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-  android:text="1. Алгебра" android:textColor="#C9D2E3" android:textSize="10sp" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false"/>
+  android:text="1. Алгебра" android:textColor="#C9D2E3" android:textSize="9sp" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false"/>
 </LinearLayout>
 EOF
 cat > app/src/main/res/layout/widget_schedule_compact.xml <<'EOF'
@@ -1081,7 +1081,7 @@ class ScheduleWidgetProvider:AppWidgetProvider() {
     val state=ScheduleEngine.compute(context)
     if(Build.VERSION.SDK_INT>=31) {
      val variants=mapOf(
-      SizeF(250f,110f) to WidgetRenderer.build(context,state,false),
+      SizeF(250f,120f) to WidgetRenderer.build(context,state,false),
       SizeF(110f,110f) to WidgetRenderer.build(context,state,true)
      )
      manager.updateAppWidget(id,android.widget.RemoteViews(variants))
