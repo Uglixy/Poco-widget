@@ -302,7 +302,7 @@ cat > app/src/main/res/layout/widget_schedule_compact.xml <<'EOF'
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root"
  android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical"
- android:background="@drawable/widget_bg" android:padding="8dp">
+ android:background="@drawable/widget_bg" android:padding="6dp">
  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
   <ImageView android:id="@+id/status_icon" android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/ic_status_book"/>
   <TextView android:id="@+id/status" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
@@ -310,16 +310,16 @@ cat > app/src/main/res/layout/widget_schedule_compact.xml <<'EOF'
    android:textStyle="bold" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false"/>
  </LinearLayout>
  <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical">
-  <FrameLayout android:layout_width="48dp" android:layout_height="48dp">
-   <ImageView android:id="@+id/subject_halo" android:layout_width="48dp" android:layout_height="48dp" android:src="@drawable/subject_halo"/>
-   <ImageView android:id="@+id/subject_icon" android:layout_width="42dp" android:layout_height="42dp" android:layout_gravity="center" android:src="@drawable/ic_graph"/>
+  <FrameLayout android:layout_width="44dp" android:layout_height="44dp">
+   <ImageView android:id="@+id/subject_halo" android:layout_width="44dp" android:layout_height="44dp" android:src="@drawable/subject_halo"/>
+   <ImageView android:id="@+id/subject_icon" android:layout_width="40dp" android:layout_height="40dp" android:layout_gravity="center" android:src="@drawable/ic_graph"/>
   </FrameLayout>
   <TextView android:id="@+id/current" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
    android:layout_marginStart="4dp" android:text="Англ. яз." android:textColor="#FFFFFF" android:textSize="15sp"
    android:textStyle="bold" android:maxLines="2" android:ellipsize="end" android:includeFontPadding="false"/>
  </LinearLayout>
  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
-  <ImageView android:id="@+id/ring" android:layout_width="36dp" android:layout_height="36dp" android:src="@drawable/ring_placeholder"/>
+  <ImageView android:id="@+id/ring" android:layout_width="32dp" android:layout_height="32dp" android:src="@drawable/ring_placeholder"/>
   <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="6dp" android:orientation="vertical">
    <TextView android:id="@+id/next_time" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="08:30 – 09:15"
     android:textColor="#FFFFFF" android:textSize="12sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false"/>
@@ -328,6 +328,14 @@ cat > app/src/main/res/layout/widget_schedule_compact.xml <<'EOF'
   </LinearLayout>
  </LinearLayout>
 </LinearLayout>
+EOF
+
+cat > app/src/main/res/drawable/subject_halo.xml <<'EOF'
+<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+ <gradient android:type="radial" android:gradientRadius="24dp" android:centerColor="#663D7BFF" android:endColor="#003D7BFF"/>
+ <stroke android:width="1dp" android:color="#44FFFFFF"/>
+</shape>
 EOF
 
 cat > app/src/main/res/drawable/widget_bg.xml <<'EOF'
@@ -853,7 +861,7 @@ object ScheduleEngine {
    if(minute>=b.start&&minute<b.end) {
     val left=ceil(b.end-(minute+now.second/60f)).toInt().coerceAtLeast(0); val following=pairs.getOrNull(i+1)
     val time=following?.let { "${it.second.startText} – ${it.second.endText}" }?:b.endText
-    val label=following?.let { "Далее · ${it.first}" }?:"Урок ${i+1} · $name"
+    val label=following?.let { "Урок ${i+1} · Далее · ${it.first}" }?:"Урок ${i+1} · $name"
     return make("ИДЁТ УРОК",R.drawable.ic_status_book,date,name,RingMode.PROGRESS,
      ((minute-b.start)/(b.end-b.start).toFloat()).coerceIn(0f,1f),left.toString(),"мин",time,label,rows(lessons,i,i),true)
    }
