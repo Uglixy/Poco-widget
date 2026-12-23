@@ -217,6 +217,7 @@ cat > app/src/main/AndroidManifest.xml <<'EOF'
                 <action android:name="android.intent.action.QUICKBOOT_POWERON"/>
                 <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
                 <action android:name="android.intent.action.TIME_SET"/>
+                <action android:name="android.intent.action.DATE_CHANGED"/>
                 <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
             </intent-filter>
             <meta-data
@@ -960,62 +961,73 @@ import android.graphics.Typeface
 import android.widget.RemoteViews
 
 object WidgetRenderer {
-    private val FLAGS=PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-    fun build(context:Context,state:WidgetState):RemoteViews {
-        val rv=RemoteViews(context.packageName,R.layout.widget_schedule)
-        rv.setTextViewText(R.id.status,state.status)
-        rv.setImageViewResource(R.id.status_icon,state.statusIcon)
-        rv.setImageViewResource(R.id.subject_icon,state.mainIcon)
-        rv.setInt(R.id.subject_icon,"setColorFilter",state.mainColor)
-        rv.setInt(R.id.subject_halo,"setBackgroundColor",(state.mainColor and 0x00FFFFFF) or 0x33000000)
-        rv.setTextViewText(R.id.current,state.main)
-        rv.setTextViewText(R.id.day,if(state.isAuto) state.dayLabel else state.dayLabel+" ↺")
-        rv.setTextColor(R.id.day,if(state.isAuto) Palette.GRAY else Palette.BLUE)
-        rv.removeAllViews(R.id.lessons_container)
-        state.list.take(7).forEachIndexed { i,item ->
-            val row=RemoteViews(context.packageName,R.layout.widget_lesson_row)
-            row.setImageViewResource(R.id.lesson_icon,item.icon)
-            row.setInt(R.id.lesson_icon,"setColorFilter",item.color)
-            row.setTextViewText(R.id.lesson_name,"${i+1}. ${item.name}")
-            row.setTextColor(R.id.lesson_name,if(item.active)item.color else if(item.past)Palette.PAST else Palette.TEXT)
-            if(item.past) row.setInt(R.id.lesson_name,"setPaintFlags",Paint.STRIKE_THRU_TEXT_FLAG)
-            rv.addView(R.id.lessons_container,row)
-        }
-        rv.setTextViewText(R.id.next_time,state.nextTime); rv.setTextViewText(R.id.next_name,state.nextName)
-        rv.setImageViewBitmap(R.id.ring,ringBitmap(context,state))
-        rv.setOnClickPendingIntent(R.id.root,PendingIntent.getActivity(context,10,Intent(context,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),FLAGS))
-        rv.setOnClickPendingIntent(R.id.btn_next_day,PendingIntent.getBroadcast(context,11,Intent(context,ScheduleWidgetProvider::class.java).setAction(ScheduleWidgetProvider.ACTION_CYCLE),FLAGS))
-        rv.setOnClickPendingIntent(R.id.day,PendingIntent.getBroadcast(context,12,Intent(context,ScheduleWidgetProvider::class.java).setAction(ScheduleWidgetProvider.ACTION_RESET),FLAGS))
-        return rv
+ private val FLAGS=PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+ fun build(context:Context,state:WidgetState,compact:Boolean=false):RemoteViews {
+  val layout=if(compact)R.layout.widget_schedule_compact else R.layout.widget_schedule
+  val rv=RemoteViews(context.packageName,layout)
+  rv.setTextViewText(R.id.status,state.status)
+  rv.setImageViewResource(R.id.status_icon,state.statusIcon)
+  rv.setImageViewResource(R.id.subject_icon,state.mainIcon)
+  rv.setImageViewResource(R.id.subject_halo,R.drawable.subject_halo)
+  rv.setInt(R.id.subject_halo,"setColorFilter",state.mainColor)
+  rv.setInt(R.id.subject_icon,"setColorFilter",state.mainColor)
+  rv.setTextViewText(R.id.current,SubjectConfig.shortName(state.main))
+  rv.setTextViewText(R.id.next_time,state.nextTime)
+  rv.setTextViewText(R.id.next_name,state.nextName)
+  rv.setImageViewBitmap(R.id.ring,ringBitmap(context,state))
+  if(!compact) {
+   rv.setTextViewText(R.id.day,if(state.isAuto)state.dayLabel else state.dayLabel+" ↺")
+   rv.setTextColor(R.id.day,if(state.isAuto)Palette.GRAY else Palette.BLUE)
+   rv.removeAllViews(R.id.lessons_container)
+   state.list.take(7).forEachIndexed { i,item ->
+    val row=RemoteViews(context.packageName,R.layout.widget_lesson_row)
+    row.setImageViewResource(R.id.lesson_icon,item.icon)
+    row.setInt(R.id.lesson_icon,"setColorFilter",item.color)
+    row.setTextViewText(R.id.lesson_name,"\${i+1}. \${SubjectConfig.shortName(item.name)}")
+    row.setTextColor(R.id.lesson_name,if(item.active)item.color else if(item.past)Palette.PAST else Palette.TEXT)
+    if(item.past)row.setInt(R.id.lesson_name,"setPaintFlags",Paint.STRIKE_THRU_TEXT_FLAG)
+    rv.addView(R.id.lessons_container,row)
+   }
+   rv.setOnClickPendingIntent(R.id.btn_next_day,PendingIntent.getBroadcast(context,11,
+    Intent(context,ScheduleWidgetProvider::class.java).setAction(ScheduleWidgetProvider.ACTION_CYCLE),FLAGS))
+   rv.setOnClickPendingIntent(R.id.day,PendingIntent.getBroadcast(context,12,
+    Intent(context,ScheduleWidgetProvider::class.java).setAction(ScheduleWidgetProvider.ACTION_RESET),FLAGS))
+  }
+  rv.setOnClickPendingIntent(R.id.root,PendingIntent.getActivity(context,10,
+   Intent(context,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),FLAGS))
+  return rv
+ }
+
+ fun ringBitmap(context:Context,state:WidgetState):Bitmap {
+  val d=context.resources.displayMetrics.density; val size=(44*d).toInt().coerceAtLeast(64)
+  val bmp=Bitmap.createBitmap(size,size,Bitmap.Config.ARGB_8888); val c=Canvas(bmp)
+  val stroke=4.2f*d; val inset=stroke/2+d; val oval=RectF(inset,inset,size-inset,size-inset)
+  val p=Paint(Paint.ANTI_ALIAS_FLAG).apply { style=Paint.Style.STROKE;strokeWidth=stroke;strokeCap=Paint.Cap.ROUND;color=Palette.TRACK }
+  c.drawArc(oval,0f,360f,false,p)
+  when(state.ringMode) {
+   RingMode.DONE,RingMode.PLAN -> {
+    p.color=Palette.BLUE;c.drawArc(oval,-90f,360f,false,p)
+    if(state.ringMode==RingMode.PLAN)center(c,size,d,state.ringCenter,state.ringSub,Palette.WHITE)
+    else {
+     val path=Path().apply { moveTo(size*.30f,size*.52f);lineTo(size*.44f,size*.65f);lineTo(size*.72f,size*.36f) }
+     val q=Paint(Paint.ANTI_ALIAS_FLAG).apply { style=Paint.Style.STROKE;strokeWidth=3.6f*d;strokeCap=Paint.Cap.ROUND;strokeJoin=Paint.Join.ROUND;color=Palette.WHITE }
+     c.drawPath(path,q)
     }
-    fun ringBitmap(context:Context,state:WidgetState):Bitmap {
-        val d=context.resources.displayMetrics.density; val size=(44*d).toInt().coerceAtLeast(64)
-        val bmp=Bitmap.createBitmap(size,size,Bitmap.Config.ARGB_8888); val c=Canvas(bmp)
-        val stroke=4.2f*d; val inset=stroke/2+d; val oval=RectF(inset,inset,size-inset,size-inset)
-        val p=Paint(Paint.ANTI_ALIAS_FLAG).apply { style=Paint.Style.STROKE; strokeWidth=stroke; strokeCap=Paint.Cap.ROUND; color=Palette.TRACK }
-        c.drawArc(oval,0f,360f,false,p)
-        when(state.ringMode) {
-            RingMode.DONE,RingMode.PLAN -> { p.color=Palette.BLUE; c.drawArc(oval,-90f,360f,false,p)
-                if(state.ringMode==RingMode.PLAN) center(c,size,d,state.ringCenter,state.ringSub,Palette.WHITE)
-                else { val path=Path().apply { moveTo(size*.30f,size*.52f); lineTo(size*.44f,size*.65f); lineTo(size*.72f,size*.36f) }
-                    val q=Paint(Paint.ANTI_ALIAS_FLAG).apply { style=Paint.Style.STROKE; strokeWidth=3.6f*d; strokeCap=Paint.Cap.ROUND; strokeJoin=Paint.Join.ROUND; color=Palette.WHITE }; c.drawPath(path,q) } }
-            RingMode.PROGRESS -> { p.color=Palette.BLUE; c.drawArc(oval,-90f,state.ringProgress.coerceIn(0f,1f)*360f,false,p); center(c,size,d,state.ringCenter,state.ringSub,Palette.WHITE) }
-            RingMode.EMPTY -> center(c,size,d,state.ringCenter,state.ringSub,Palette.GRAY)
-        }
-        return bmp
-    }
-    private fun center(c:Canvas,size:Int,d:Float,t:String,s:String,color:Int) {
-        if(t.isEmpty())return
-        val p=Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color=color;textSize=12.5f*d;typeface=Typeface.DEFAULT_BOLD;textAlign=Paint.Align.CENTER }
-        c.drawText(t,size/2f,size/2f+p.textSize*.35f,p)
-        if(s.isNotEmpty()){p.textSize=6.5f*d;p.color=Palette.GRAY;c.drawText(s,size/2f,size/2f+10*d,p)}
-    }
+   }
+   RingMode.PROGRESS->{p.color=Palette.BLUE;c.drawArc(oval,-90f,state.ringProgress.coerceIn(0f,1f)*360f,false,p);center(c,size,d,state.ringCenter,state.ringSub,Palette.WHITE)}
+   RingMode.EMPTY->center(c,size,d,state.ringCenter,state.ringSub,Palette.GRAY)
+  }
+  return bmp
+ }
+ private fun center(c:Canvas,size:Int,d:Float,t:String,s:String,color:Int) {
+  if(t.isEmpty())return
+  val p=Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color=color;textSize=12.5f*d;typeface=Typeface.DEFAULT_BOLD;textAlign=Paint.Align.CENTER }
+  c.drawText(t,size/2f,size/2f+p.textSize*.35f,p)
+  if(s.isNotEmpty()){p.textSize=6.5f*d;p.color=Palette.GRAY;c.drawText(s,size/2f,size/2f+10*d,p)}
+ }
 }
 EOF
 
-# ---------------------------------------------------------------------------
-# 9. Kotlin: провайдер виджета + ежеминутный AlarmManager для HyperOS
-# ---------------------------------------------------------------------------
 cat > app/src/main/java/com/poco/schedulewidget/ScheduleWidgetProvider.kt <<'EOF'
 package com.poco.schedulewidget
 
@@ -1028,115 +1040,78 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.util.SizeF
 
-class ScheduleWidgetProvider : AppWidgetProvider() {
+class ScheduleWidgetProvider:AppWidgetProvider() {
+ override fun onUpdate(context:Context,manager:AppWidgetManager,ids:IntArray)=updateAll(context)
+ override fun onReceive(context:Context,intent:Intent) {
+  when(intent.action) {
+   ACTION_CYCLE->{
+    val next=(ScheduleRepo.displayedDay(context)+1)%6
+    val today=ScheduleRepo.todayIndex();val autoDay=if(today==6)0 else today
+    ScheduleRepo.setOverride(context,if(next==autoDay)-1 else next);updateAll(context)
+   }
+   ACTION_RESET->{ScheduleRepo.setOverride(context,-1);updateAll(context)}
+   ACTION_TICK,Intent.ACTION_BOOT_COMPLETED,"android.intent.action.QUICKBOOT_POWERON",
+   "com.htc.intent.action.QUICKBOOT_POWERON",Intent.ACTION_TIME_CHANGED,Intent.ACTION_TIMEZONE_CHANGED,
+   Intent.ACTION_DATE_CHANGED,AppWidgetManager.ACTION_APPWIDGET_UPDATE->updateAll(context)
+   else->super.onReceive(context,intent)
+  }
+ }
+ override fun onEnabled(context:Context){scheduleTick(context)}
+ override fun onDisabled(context:Context){cancelTick(context)}
+ override fun onAppWidgetOptionsChanged(context:Context,manager:AppWidgetManager,id:Int,newOptions:Bundle?){updateAll(context)}
 
-    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-        updateAll(context)
+ companion object {
+  const val ACTION_TICK="com.poco.schedulewidget.TICK"
+  const val ACTION_CYCLE="com.poco.schedulewidget.CYCLE_DAY"
+  const val ACTION_RESET="com.poco.schedulewidget.RESET_DAY"
+  const val ACTION_PREVIEW="com.poco.schedulewidget.PREVIEW_CHANGED"
+
+  fun updateAll(context:Context) {
+   val manager=AppWidgetManager.getInstance(context)
+   val ids=manager.getAppWidgetIds(ComponentName(context,ScheduleWidgetProvider::class.java))
+   ids.forEach { id ->
+    val state=ScheduleEngine.compute(context)
+    if(Build.VERSION.SDK_INT>=31) {
+     val variants=mapOf(
+      SizeF(250f,110f) to WidgetRenderer.build(context,state,false),
+      SizeF(110f,110f) to WidgetRenderer.build(context,state,true)
+     )
+     manager.updateAppWidget(id,variants)
+    } else {
+     val opts=manager.getAppWidgetOptions(id)
+     val w=opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
+     val h=opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
+     manager.updateAppWidget(id,WidgetRenderer.build(context,state,w<190||h<105))
     }
+   }
+   if(ids.isNotEmpty())scheduleTick(context) else cancelTick(context)
+   context.sendBroadcast(Intent(ACTION_PREVIEW).setPackage(context.packageName))
+  }
 
-    override fun onReceive(context: Context, intent: Intent) {
-        when (intent.action) {
-            ACTION_CYCLE -> {
-                val next = (ScheduleRepo.displayedDay(context) + 1) % 6
-                // В воскресенье автоматический день — понедельник (индекс 0).
-                val today = ScheduleRepo.todayIndex()
-                val automaticDay = if (today == 6) 0 else today
-                // Докрутили до сегодняшнего дня — возвращаемся в авторежим.
-                ScheduleRepo.setOverride(context, if (next == automaticDay) -1 else next)
-                updateAll(context)
-            }
-            ACTION_RESET -> {
-                ScheduleRepo.setOverride(context, -1)
-                updateAll(context)
-            }
-            ACTION_TICK,
-            Intent.ACTION_BOOT_COMPLETED,
-            "android.intent.action.QUICKBOOT_POWERON",
-            "com.htc.intent.action.QUICKBOOT_POWERON",
-            Intent.ACTION_TIME_CHANGED,
-            Intent.ACTION_TIMEZONE_CHANGED,
-            AppWidgetManager.ACTION_APPWIDGET_UPDATE -> updateAll(context)
-            else -> super.onReceive(context, intent)
-        }
-    }
-
-    override fun onEnabled(context: Context) {
-        scheduleTick(context)
-    }
-
-    override fun onDisabled(context: Context) {
-        cancelTick(context)
-    }
-
-    override fun onAppWidgetOptionsChanged(
-        context: Context,
-        appWidgetManager: AppWidgetManager,
-        appWidgetId: Int,
-        newOptions: Bundle?
-    ) {
-        updateAll(context)
-    }
-
-    companion object {
-        const val ACTION_TICK = "com.poco.schedulewidget.TICK"
-        const val ACTION_CYCLE = "com.poco.schedulewidget.CYCLE_DAY"
-        const val ACTION_RESET = "com.poco.schedulewidget.RESET_DAY"
-        const val ACTION_PREVIEW = "com.poco.schedulewidget.PREVIEW_CHANGED"
-
-        fun updateAll(context: Context) {
-            val manager = AppWidgetManager.getInstance(context)
-            val ids = manager.getAppWidgetIds(ComponentName(context, ScheduleWidgetProvider::class.java))
-            if (ids.isNotEmpty()) {
-                val state = ScheduleEngine.compute(context)
-                manager.updateAppWidget(ids, WidgetRenderer.build(context, state))
-                scheduleTick(context)
-            } else {
-                cancelTick(context)
-            }
-            // Живой предпросмотр в MainActivity обновляется тем же сигналом
-            context.sendBroadcast(Intent(ACTION_PREVIEW).setPackage(context.packageName))
-        }
-
-        /**
-         * Ежеминутный тик, выровненный на границу минуты.
-         * setExactAndAllowWhileIdle — чтобы шкала не зависала в Doze/HyperOS;
-         * при запрете точных будильников — откат на setAndAllowWhileIdle.
-         */
-        fun scheduleTick(context: Context) {
-            val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            val pi = tickIntent(context)
-            val triggerAt = (System.currentTimeMillis() / 60_000L + 1) * 60_000L + 300L
-            val canExact = if (Build.VERSION.SDK_INT >= 31) am.canScheduleExactAlarms() else true
-            try {
-                if (canExact) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi)
-                else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi)
-            } catch (_: SecurityException) {
-                try {
-                    am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi)
-                } catch (_: Exception) {
-                }
-            }
-        }
-
-        fun cancelTick(context: Context) {
-            val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            am.cancel(tickIntent(context))
-        }
-
-        private fun tickIntent(context: Context): PendingIntent =
-            PendingIntent.getBroadcast(
-                context, 100,
-                Intent(context, ScheduleWidgetProvider::class.java).setAction(ACTION_TICK),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-    }
+  // Тик раз в минуту; Doze и HyperOS могут задерживать alarm даже при allowWhileIdle.
+  fun scheduleTick(context:Context) {
+   val am=context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+   val pi=tickIntent(context)
+   val at=(System.currentTimeMillis()/60_000L+1)*60_000L+300L
+   val exact=if(Build.VERSION.SDK_INT>=31)am.canScheduleExactAlarms() else true
+   try {
+    if(exact)am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,at,pi)
+    else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,at,pi)
+   } catch(_:SecurityException) { runCatching { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,at,pi) } }
+  }
+  fun cancelTick(context:Context) {
+   val am=context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+   am.cancel(tickIntent(context))
+  }
+  private fun tickIntent(context:Context)=PendingIntent.getBroadcast(context,100,
+   Intent(context,ScheduleWidgetProvider::class.java).setAction(ACTION_TICK),
+   PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+ }
 }
 EOF
 
-# ---------------------------------------------------------------------------
-# 10. Kotlin: тёмный экран настроек с живым предпросмотром виджета
-# ---------------------------------------------------------------------------
 cat > app/src/main/java/com/poco/schedulewidget/MainActivity.kt <<'EOF'
 package com.poco.schedulewidget
 
