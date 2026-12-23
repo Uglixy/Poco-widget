@@ -844,6 +844,15 @@ class ScheduleRepoTest {
         val lessons = ScheduleRepo.parseLessons(" 1. Алгебра\n2) Физика\n\n  Литература ")
         assertEquals(listOf("Алгебра", "Физика", "Литература"), lessons)
     }
+
+    @Test
+    fun parsesOptionalClassroomWithoutBreakingOldLessonRows() {
+        val entries = ScheduleRepo.parseLessonEntries("Физика | 203\nАлгебра\nХимия | каб. 12")
+        assertEquals("Физика", entries[0].subject)
+        assertEquals("203", entries[0].room)
+        assertEquals("", entries[1].room)
+        assertEquals("каб. 12", entries[2].room)
+    }
 }
 EOF
 
@@ -2153,6 +2162,14 @@ class ScheduleStateResolverTest {
             isHoliday = { it == holiday }
         )
         assertEquals(start.plusDays(2), next)
+    }
+
+    @Test fun supportsNineLessonsWithoutTruncatingTheDay() {
+        val nine = (1..9).map { TimedLesson(it, "Предмет $it", 480 + (it-1)*50, 520 + (it-1)*50) }
+        assertEquals(9, nine.size)
+        val last = ScheduleStateResolver.resolve(day.atTime(15, 30), nine)
+        assertEquals(SchedulePhase.LESSON, last.phase)
+        assertEquals(9, last.mainLesson?.number)
     }
 }
 EOF
