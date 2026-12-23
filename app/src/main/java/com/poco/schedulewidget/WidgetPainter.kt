@@ -304,7 +304,7 @@ class WidgetPainter(private val context: Context) {
         }
         val sample = if (left >= 36000) "00:00:00" else if (left >= 3600) "0:00:00" else "00:00"
         val t = timerText
-        if (t != null) cv.drawText(t, x, top + size * .928f, p) else spot = TimerSpot(x, top, size, text)
+        if (t != null) cv.drawText(t, x, top + size * .928f, p) else spot = TimerSpot(x, top, size, p.color)
         return p.measureText(sample)
     }
 
