@@ -291,13 +291,17 @@ cat > app/src/main/res/layout/widget_schedule.xml <<'EOF'
 EOF
 cat > app/src/main/res/layout/widget_lesson_row.xml <<'EOF'
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="0dp"
- android:layout_weight="1" android:minHeight="0dp" android:orientation="horizontal" android:gravity="center_vertical" android:id="@+id/row_root" android:background="@drawable/glass_panel" android:paddingStart="4dp" android:paddingEnd="4dp">
- <ImageView android:id="@+id/lesson_icon" android:layout_width="13dp" android:layout_height="13dp" android:layout_marginEnd="3dp" android:src="@drawable/ic_default"/>
- <TextView android:id="@+id/lesson_name" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-  android:text="1. Алгебра" android:textColor="#C9D2E3" android:textSize="9sp" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false"/>
- <TextView android:id="@+id/lesson_time" android:layout_width="58dp" android:layout_height="wrap_content" android:gravity="end" android:text="08:30–09:15" android:textColor="#8FD8F5" android:textSize="8sp" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false"/>
- <TextView android:id="@+id/lesson_room" android:layout_width="30dp" android:layout_height="wrap_content" android:gravity="end" android:text="203" android:textColor="#8FD8F5" android:textSize="8sp" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false"/>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/row_root"
+ android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:minHeight="0dp"
+ android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/glass_panel"
+ android:paddingStart="4dp" android:paddingEnd="4dp">
+ <ImageView android:id="@+id/lesson_icon" android:layout_width="16dp" android:layout_height="16dp" android:layout_marginEnd="5dp" android:src="@drawable/ic_default"/>
+ <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+  <TextView android:id="@+id/lesson_name" android:layout_width="match_parent" android:layout_height="wrap_content"
+   android:text="1. Алгебра" android:textColor="#C9D2E3" android:textSize="11sp" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false"/>
+  <TextView android:id="@+id/lesson_meta" android:layout_width="match_parent" android:layout_height="wrap_content"
+   android:text="08:30–09:15 · 203" android:textColor="#8FD8F5" android:textSize="11sp" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false"/>
+ </LinearLayout>
 </LinearLayout>
 EOF
 cat > app/src/main/res/layout/widget_schedule_compact.xml <<'EOF'
@@ -1054,10 +1058,9 @@ object WidgetRenderer {
     val row=RemoteViews(context.packageName,R.layout.widget_lesson_row)
     row.setImageViewResource(R.id.lesson_icon,item.icon)
     row.setTextViewText(R.id.lesson_name,"${item.number}. ${SubjectConfig.shortName(item.name)}")
-    row.setTextViewText(R.id.lesson_time,item.time)
-    row.setTextViewText(R.id.lesson_room,item.room)
-    row.setViewVisibility(R.id.lesson_time,if(item.time.isEmpty())View.GONE else View.VISIBLE)
-    row.setViewVisibility(R.id.lesson_room,if(item.room.isEmpty())View.GONE else View.VISIBLE)
+    val meta=listOf(item.time,item.room.takeIf { it.isNotBlank() }?.let { "каб. $it" }.orEmpty()).filter { it.isNotBlank() }.joinToString(" · ")
+    row.setTextViewText(R.id.lesson_meta,meta)
+    row.setViewVisibility(R.id.lesson_meta,if(meta.isEmpty())View.GONE else View.VISIBLE)
     if(item.active) row.setInt(R.id.row_root,"setBackgroundResource",R.drawable.glass_panel_active)
     if(item.past) row.setFloat(R.id.row_root,"setAlpha",0.45f)
     row.setTextColor(R.id.lesson_name,if(item.active)item.color else if(item.past)Palette.PAST else Palette.TEXT)
