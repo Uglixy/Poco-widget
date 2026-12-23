@@ -248,168 +248,67 @@ EOF
 # ---------------------------------------------------------------------------
 cat > app/src/main/res/layout/widget_schedule.xml <<'EOF'
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/root"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="horizontal"
-    android:baselineAligned="false"
-    android:background="@drawable/widget_bg"
-    android:padding="13dp">
-
-    <!-- Левая колонка: статус, текущий урок, кольцо прогресса + следующий звонок -->
-    <RelativeLayout
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_weight="1">
-
-        <TextView
-            android:id="@+id/status"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_alignParentTop="true"
-            android:text="ИДЁТ УРОК"
-            android:textColor="#3D7BFF"
-            android:textSize="10sp"
-            android:textStyle="bold"
-            android:letterSpacing="0.09"
-            android:maxLines="1"
-            android:ellipsize="end"
-            android:includeFontPadding="false"/>
-
-        <LinearLayout
-            android:id="@+id/current_row"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_below="@id/status"
-            android:layout_marginTop="3dp"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
-
-            <TextView
-                android:id="@+id/icon"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="❚❚"
-                android:textColor="#3D7BFF"
-                android:textSize="15sp"
-                android:textStyle="bold"
-                android:includeFontPadding="false"/>
-
-            <TextView
-                android:id="@+id/current"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="7dp"
-                android:text="Алгебра"
-                android:textColor="#FFFFFF"
-                android:textSize="19sp"
-                android:textStyle="bold"
-                android:maxLines="1"
-                android:ellipsize="end"
-                android:includeFontPadding="false"/>
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/bottom_row"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_alignParentBottom="true"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
-
-            <ImageView
-                android:id="@+id/ring"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ring_placeholder"
-                android:contentDescription="@string/ring_desc"/>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
-                android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/next_time"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="09:25 – 10:10"
-                    android:textColor="#FFFFFF"
-                    android:textSize="13sp"
-                    android:textStyle="bold"
-                    android:maxLines="1"
-                    android:ellipsize="end"
-                    android:includeFontPadding="false"/>
-
-                <TextView
-                    android:id="@+id/next_name"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="Далее · Русский язык"
-                    android:textColor="#9AA4BB"
-                    android:textSize="11.5sp"
-                    android:maxLines="1"
-                    android:ellipsize="end"
-                    android:includeFontPadding="false"/>
-            </LinearLayout>
-        </LinearLayout>
-    </RelativeLayout>
-
-    <!-- Правая колонка: день недели, нумерованный список, круглая кнопка -->
-    <RelativeLayout
-        android:layout_width="122dp"
-        android:layout_height="match_parent"
-        android:layout_marginStart="12dp">
-
-        <TextView
-            android:id="@+id/day"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_alignParentTop="true"
-            android:layout_alignParentEnd="true"
-            android:text="ПН"
-            android:textColor="#8B93A7"
-            android:textSize="11sp"
-            android:textStyle="bold"
-            android:letterSpacing="0.12"
-            android:includeFontPadding="false"/>
-
-        <TextView
-            android:id="@+id/btn_next_day"
-            android:layout_width="34dp"
-            android:layout_height="34dp"
-            android:layout_alignParentBottom="true"
-            android:layout_alignParentEnd="true"
-            android:background="@drawable/btn_circle"
-            android:gravity="center"
-            android:text="↻"
-            android:textColor="#C9D2E3"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            android:contentDescription="@string/btn_day_desc"/>
-
-        <TextView
-            android:id="@+id/lessons"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_below="@id/day"
-            android:layout_above="@id/btn_next_day"
-            android:layout_marginTop="5dp"
-            android:layout_marginBottom="4dp"
-            android:text="1. Алгебра\n2. Русский язык\n3. Литература\n4. Английский язык\n5. Физкультура"
-            android:textColor="#C9D2E3"
-            android:textSize="11sp"
-            android:lineSpacingExtra="1.5dp"
-            android:maxLines="8"
-            android:ellipsize="end"
-            android:includeFontPadding="false"/>
-    </RelativeLayout>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root"
+ android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal"
+ android:background="@drawable/widget_bg" android:padding="10dp" android:baselineAligned="false">
+ <RelativeLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1">
+  <LinearLayout android:id="@+id/status_row" android:layout_width="match_parent" android:layout_height="wrap_content"
+   android:layout_alignParentTop="true" android:orientation="horizontal" android:gravity="center_vertical">
+   <ImageView android:id="@+id/status_icon" android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/ic_status_book"/>
+   <TextView android:id="@+id/status" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+    android:layout_marginStart="5dp" android:text="ИДЁТ УРОК" android:textColor="#3D7BFF" android:textSize="10sp"
+    android:textStyle="bold" android:letterSpacing="0.07" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false"/>
+  </LinearLayout>
+  <LinearLayout android:id="@+id/current_row" android:layout_width="match_parent" android:layout_height="wrap_content"
+   android:layout_below="@id/status_row" android:layout_marginTop="4dp" android:orientation="horizontal" android:gravity="center_vertical">
+   <FrameLayout android:id="@+id/subject_halo" android:layout_width="44dp" android:layout_height="44dp" android:background="@drawable/subject_halo">
+    <ImageView android:id="@+id/subject_icon" android:layout_width="40dp" android:layout_height="40dp" android:layout_gravity="center" android:src="@drawable/ic_graph"/>
+   </FrameLayout>
+   <TextView android:id="@+id/current" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+    android:layout_marginStart="6dp" android:text="Алгебра" android:textColor="#FFFFFF" android:textSize="18sp"
+    android:textStyle="bold" android:maxLines="2" android:ellipsize="end" android:includeFontPadding="false"/>
+  </LinearLayout>
+  <LinearLayout android:id="@+id/bottom_row" android:layout_width="match_parent" android:layout_height="wrap_content"
+   android:layout_alignParentBottom="true" android:orientation="horizontal" android:gravity="center_vertical">
+   <ImageView android:id="@+id/ring" android:layout_width="44dp" android:layout_height="44dp" android:src="@drawable/ring_placeholder"/>
+   <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:orientation="vertical">
+    <TextView android:id="@+id/next_time" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="09:25 – 10:10"
+     android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false"/>
+    <TextView android:id="@+id/next_name" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp"
+     android:text="Далее · Русский язык" android:textColor="#9AA4BB" android:textSize="11sp" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false"/>
+   </LinearLayout>
+  </LinearLayout>
+ </RelativeLayout>
+ <RelativeLayout android:layout_width="126dp" android:layout_height="match_parent" android:layout_marginStart="8dp">
+  <TextView android:id="@+id/day" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_alignParentTop="true"
+   android:layout_alignParentEnd="true" android:text="ПН" android:textColor="#8B93A7" android:textSize="11sp" android:textStyle="bold" android:letterSpacing="0.12"/>
+  <TextView android:id="@+id/btn_next_day" android:layout_width="32dp" android:layout_height="32dp" android:layout_alignParentBottom="true"
+   android:layout_alignParentEnd="true" android:background="@drawable/btn_circle" android:gravity="center" android:text="↻"
+   android:textColor="#C9D2E3" android:textSize="16sp" android:textStyle="bold" android:contentDescription="@string/btn_day_desc"/>
+  <LinearLayout android:id="@+id/lessons_container" android:layout_width="match_parent" android:layout_height="match_parent"
+   android:layout_below="@id/day" android:layout_above="@id/btn_next_day" android:layout_marginTop="3dp" android:layout_marginBottom="2dp"
+   android:orientation="vertical" android:gravity="top"/>
+ </RelativeLayout>
 </LinearLayout>
 EOF
+cat > app/src/main/res/layout/widget_lesson_row.xml <<'EOF'
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="0dp"
+ android:layout_weight="1" android:minHeight="0dp" android:orientation="horizontal" android:gravity="center_vertical">
+ <ImageView android:id="@+id/lesson_icon" android:layout_width="16dp" android:layout_height="16dp" android:layout_marginEnd="3dp" android:src="@drawable/ic_default"/>
+ <TextView android:id="@+id/lesson_name" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+  android:text="1. Алгебра" android:textColor="#C9D2E3" android:textSize="10sp" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false"/>
+</LinearLayout>
+EOF
+cat > app/src/main/res/drawable/subject_halo.xml <<'EOF'
+<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+ <gradient android:type="radial" android:gradientRadius="24dp" android:centerColor="#553D7BFF" android:endColor="#003D7BFF"/>
+ <stroke android:width="1dp" android:color="#44FFFFFF"/>
+</shape>
+EOF
+
+
 
 cat > app/src/main/res/drawable/widget_bg.xml <<'EOF'
 <?xml version="1.0" encoding="utf-8"?>
@@ -833,174 +732,153 @@ cat > app/src/main/java/com/poco/schedulewidget/ScheduleEngine.kt <<'EOF'
 package com.poco.schedulewidget
 
 import android.content.Context
-import android.graphics.Typeface
-import android.text.SpannableStringBuilder
-import android.text.Spanned
-import android.text.style.ForegroundColorSpan
-import android.text.style.StrikethroughSpan
-import android.text.style.StyleSpan
+import java.time.LocalDate
 import java.time.LocalTime
 import kotlin.math.ceil
 
 object Palette {
-    val BLUE = 0xFF3D7BFF.toInt()
-    val TRACK = 0xFF1A2440.toInt()
-    val WHITE = 0xFFFFFFFF.toInt()
-    val TEXT = 0xFFC9D2E3.toInt()
-    val GRAY = 0xFF8B93A7.toInt()
-    val PAST = 0xFF5A6376.toInt()
+    val BLUE=0xFF3D7BFF.toInt(); val TRACK=0xFF1A2440.toInt(); val WHITE=0xFFFFFFFF.toInt()
+    val TEXT=0xFFC9D2E3.toInt(); val GRAY=0xFF8B93A7.toInt(); val PAST=0xFF5A6376.toInt()
 }
-
 enum class RingMode { PROGRESS, DONE, PLAN, EMPTY }
-
+data class LessonRow(val name:String,val icon:Int,val color:Int,val past:Boolean,val active:Boolean)
 data class WidgetState(
-    val dayIndex: Int,
-    val dayLabel: String,
-    val isAuto: Boolean,
-    val isToday: Boolean,
-    val status: String,
-    val icon: String,
-    val main: String,
-    val ringMode: RingMode,
-    val ringProgress: Float,
-    val ringCenter: String,
-    val ringSub: String,
-    val nextTime: String,
-    val nextName: String,
-    val list: CharSequence
+    val dayIndex:Int,val dayLabel:String,val isAuto:Boolean,val isToday:Boolean,
+    val status:String,val statusIcon:Int,val mainIcon:Int,val mainColor:Int,val main:String,
+    val ringMode:RingMode,val ringProgress:Float,val ringCenter:String,val ringSub:String,
+    val nextTime:String,val nextName:String,val list:List<LessonRow>
 )
 
 object ScheduleEngine {
-
-    fun compute(context: Context, now: LocalTime = LocalTime.now()): WidgetState {
-        val day = ScheduleRepo.displayedDay(context)
-        val auto = ScheduleRepo.isAuto(context)
-        val today = ScheduleRepo.todayIndex()
-        val isToday = auto && today == day
-        val lessons = ScheduleRepo.lessons(context, day)
-        val bells = ScheduleRepo.bells(context)
-        val pairs = lessons.zip(bells)
-        val nowM = now.hour * 60 + now.minute + now.second / 60f
-        val label = ScheduleRepo.DAY_SHORT[day]
-
-        fun nextInfo(from: Int): Pair<String, String> {
-            val n = ScheduleRepo.nextLessonAfter(context, from)
-            return if (n != null) "${n.whenLabel} · ${n.bell.startText}" to "Первый · ${n.lesson}"
-            else "—" to "Уроков нет"
+    fun compute(context:Context, now:LocalTime=LocalTime.now(), date:LocalDate=LocalDate.now()):WidgetState {
+        val auto=ScheduleRepo.isAuto(context)
+        val weekend=date.dayOfWeek.value==7
+        val holiday=SubjectConfig.isHoliday(date)
+        val off=auto&&(weekend||holiday)
+        val shownDate=if(off) SubjectConfig.nextSchoolDate(date.plusDays(1)) else date
+        val day=if(auto) shownDate.dayOfWeek.value-1 else ScheduleRepo.displayedDay(context)
+        val lessons=ScheduleRepo.lessons(context,day.coerceIn(0,5))
+        val pairs=lessons.zip(ScheduleRepo.bells(context))
+        val minute=now.hour*60+now.minute
+        val night=minute>=1380||minute<300
+        fun nextDate(from:LocalDate)=SubjectConfig.nextSchoolDate(from.plusDays(1))
+        fun rows(xs:List<String>,active:Int=-1,past:Int=0)=xs.take(7).mapIndexed { i,n ->
+            val c=SubjectConfig.find(n); LessonRow(n,c.icon,c.color,i<past,i==active)
         }
-
-        // День без уроков
-        if (pairs.isEmpty()) {
-            val (t, n) = if (isToday || today == 6) nextInfo(day) else "Нет звонков" to "Добавьте уроки"
-            val placeholder = SpannableStringBuilder("Уроков нет").apply {
-                setSpan(ForegroundColorSpan(Palette.GRAY), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        fun info(from:LocalDate):Triple<Int,String,String>{
+            val d=nextDate(from); val idx=d.dayOfWeek.value-1
+            return Triple(idx,ScheduleRepo.bells(context).firstOrNull()?.startText?: "—",ScheduleRepo.lessons(context,idx).firstOrNull()?: "Уроков нет")
+        }
+        fun make(status:String,statusIcon:Int,idx:Int,main:String,ring:RingMode=RingMode.PLAN,progress:Float=1f,
+                 center:String="",sub:String="",time:String="—",next:String="",list:List<LessonRow> = rows(lessons),todayFlag:Boolean=false):WidgetState {
+            val c=SubjectConfig.find(main)
+            return WidgetState(idx,ScheduleRepo.DAY_SHORT[idx],auto,todayFlag,status,statusIcon,c.icon,c.color,main,ring,progress,center,sub,time,next,list)
+        }
+        if(!auto) {
+            val first=pairs.firstOrNull(); val last=pairs.lastOrNull()
+            return make("ПЛАН УРОКОВ",R.drawable.ic_status_book,day,first?.first?:"Уроков нет",
+                if(pairs.isEmpty()) RingMode.EMPTY else RingMode.PLAN,1f,lessons.size.toString(),"ур.",
+                if(first!=null&&last!=null) "${first.second.startText} – ${last.second.endText}" else "Нет звонков",
+                "Всего уроков: ${lessons.size}",rows(lessons))
+        }
+        if(off) {
+            val (idx,time,name)=info(date); val next=ScheduleRepo.lessons(context,idx)
+            return make(if(holiday) "КАНИКУЛЫ" else "ВЫХОДНОЙ",R.drawable.ic_palm,idx,next.firstOrNull()?:"Уроков нет",
+                center=next.size.toString(),sub="ур.",time=time,next="Первый · $name",list=rows(next))
+        }
+        if(night) {
+            val (idx,time,name)=info(date); val next=ScheduleRepo.lessons(context,idx)
+            return make("НОЧЬ",R.drawable.ic_moon,idx,next.firstOrNull()?:"Уроков нет",
+                center=next.size.toString(),sub="ур.",time=time,next="Первый · $name",list=rows(next))
+        }
+        if(pairs.isEmpty()) {
+            val (idx,time,name)=info(date); val next=ScheduleRepo.lessons(context,idx)
+            return make("ПОСЛЕ УРОКОВ",R.drawable.ic_headphones,idx,next.firstOrNull()?:"Уроков нет",
+                RingMode.EMPTY,center="0",sub="ур.",time=time,next="Первый · $name",list=rows(next))
+        }
+        val first=pairs.first()
+        if(minute<first.second.start) {
+            val mins=ceil(first.second.start-(now.hour*60+now.minute+now.second/60f)).toInt()
+            return make("УТРО",R.drawable.ic_sun,day,first.first,RingMode.PROGRESS,
+                ((minute-(first.second.start-60f))/60f).coerceIn(.03f,1f),mins.toString(),"мин",
+                "${first.second.startText} – ${first.second.endText}","Первый · ${first.first}",rows(lessons,0),true)
+        }
+        pairs.forEachIndexed { i,p ->
+            val (name,b)=p
+            if(minute>=b.start&&minute<b.end) {
+                val mins=ceil(b.end-(now.hour*60+now.minute+now.second/60f)).toInt()
+                val following=pairs.getOrNull(i+1); val inf=info(date)
+                return make("ИДЁТ УРОК",R.drawable.ic_status_book,day,name,RingMode.PROGRESS,
+                    ((minute-b.start)/(b.end-b.start).toFloat()).coerceIn(0f,1f),mins.toString(),"мин",
+                    following?.let { "${it.second.startText} – ${it.second.endText}" }?:inf.second,
+                    following?.let { "Далее · ${it.first}" }?:"Первый · ${inf.third}",rows(lessons,i,i),true)
             }
-            return WidgetState(
-                day, label, auto, isToday,
-                if (isToday) "ВЫХОДНОЙ" else "ПЛАН УРОКОВ", "▶", "Уроков нет",
-                RingMode.EMPTY, 0f, "0", "ур.", t, n, placeholder
-            )
-        }
-
-        // Просмотр другого дня (кнопка ↻): план, кольцо = число уроков
-        if (!isToday) {
-            val first = pairs.first()
-            val last = pairs.last()
-            val status = if (auto && today == 6) "ЗАВТРА · ПОНЕДЕЛЬНИК" else "ПЛАН УРОКОВ"
-            return WidgetState(
-                day, label, auto, false, status, "▶", lessons.first(),
-                RingMode.PLAN, 1f, lessons.size.toString(), "ур.",
-                "${first.second.startText} – ${last.second.endText}",
-                "Всего уроков: ${lessons.size}",
-                buildList(lessons, accent = 0, past = 0)
-            )
-        }
-
-        // Сегодня, до первого звонка
-        val first = pairs.first()
-        if (nowM < first.second.start) {
-            val mins = ceil(first.second.start - nowM).toInt()
-            val (c, s) = left(mins)
-            val p = ((nowM - (first.second.start - 60f)) / 60f).coerceIn(0.03f, 1f)
-            return WidgetState(
-                day, label, true, true, "УРОКИ СКОРО", "▶", lessons.first(),
-                RingMode.PROGRESS, p, c, s,
-                "${first.second.startText} – ${first.second.endText}",
-                "Первый · ${lessons.first()}",
-                buildList(lessons, accent = 0, past = 0)
-            )
-        }
-
-        for (i in pairs.indices) {
-            val (name, b) = pairs[i]
-            if (nowM < b.end) {
-                if (nowM >= b.start) {
-                    // Идёт урок i
-                    val p = (nowM - b.start) / (b.end - b.start)
-                    val (c, s) = left(ceil(b.end - nowM).toInt())
-                    val nt: String
-                    val nn: String
-                    if (i + 1 < pairs.size) {
-                        val nb = pairs[i + 1].second
-                        nt = "${nb.startText} – ${nb.endText}"
-                        nn = "Далее · ${pairs[i + 1].first}"
-                    } else {
-                        val x = nextInfo(day); nt = x.first; nn = x.second
-                    }
-                    return WidgetState(
-                        day, label, true, true, "ИДЁТ УРОК", "❚❚", name,
-                        RingMode.PROGRESS, p.coerceIn(0f, 1f), c, s, nt, nn,
-                        buildList(lessons, accent = i, past = i)
-                    )
-                }
-            } else if (i + 1 < pairs.size && nowM < pairs[i + 1].second.start) {
-                // Перемена после урока i
-                val nb = pairs[i + 1].second
-                val p = (nowM - b.end) / (nb.start - b.end)
-                val (c, s) = left(ceil(nb.start - nowM).toInt())
-                return WidgetState(
-                    day, label, true, true, "ПЕРЕМЕНА", "▶", pairs[i + 1].first,
-                    RingMode.PROGRESS, p.coerceIn(0f, 1f), c, s,
-                    "${nb.startText} – ${nb.endText}",
-                    "Следующий · ${pairs[i + 1].first}",
-                    buildList(lessons, accent = i + 1, past = i + 1)
-                )
+            val following=pairs.getOrNull(i+1)
+            if(following!=null&&minute>=b.end&&minute<following.second.start) {
+                val mins=ceil(following.second.start-(now.hour*60+now.minute+now.second/60f)).toInt()
+                return make("ПЕРЕМЕНА",R.drawable.ic_bolt,day,following.first,RingMode.PROGRESS,
+                    ((minute-b.end)/(following.second.start-b.end).toFloat()).coerceIn(0f,1f),mins.toString(),"мин",
+                    "${following.second.startText} – ${following.second.endText}","Следующий · ${following.first}",rows(lessons,i+1,i+1),true)
             }
         }
-
-        // Все уроки закончились: полное кольцо с белой галочкой
-        val x = nextInfo(day)
-        return WidgetState(
-            day, label, true, true, "УРОКИ ЗАКОНЧИЛИСЬ", "▶", "Уроков нет",
-            RingMode.DONE, 1f, "", "", x.first, x.second,
-            buildList(lessons, accent = -1, past = lessons.size)
-        )
-    }
-
-    private fun left(mins: Int): Pair<String, String> =
-        if (mins >= 60) Pair("${mins / 60}ч", "${mins % 60}м") else Pair(mins.toString(), "мин")
-
-    /** Нумерованный список: пройденные — зачёркнуты, текущий/ближайший — синий жирный. */
-    private fun buildList(lessons: List<String>, accent: Int, past: Int): CharSequence {
-        val sb = SpannableStringBuilder()
-        lessons.forEachIndexed { i, name ->
-            if (i > 0) sb.append('\n')
-            val from = sb.length
-            sb.append("${i + 1}. ").append(name)
-            val to = sb.length
-            val color = when {
-                i == accent -> Palette.BLUE
-                i < past -> Palette.PAST
-                else -> Palette.TEXT
-            }
-            sb.setSpan(ForegroundColorSpan(color), from, to, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            if (i == accent) sb.setSpan(StyleSpan(Typeface.BOLD), from, to, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            if (i < past) sb.setSpan(StrikethroughSpan(), from, to, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
-        return sb
+        val friday=date.dayOfWeek.value==5&&minute>=1080
+        val (idx,time,name)=info(date); val next=ScheduleRepo.lessons(context,idx)
+        return make(if(friday) "ВЕЧЕР ПЯТНИЦЫ" else "ПОСЛЕ УРОКОВ",
+            if(friday) R.drawable.ic_palm else R.drawable.ic_headphones,idx,next.firstOrNull()?:"Уроков нет",
+            RingMode.DONE,time=time,next="Первый · $name",list=rows(next))
     }
 }
 EOF
+
+cat > app/src/main/java/com/poco/schedulewidget/SubjectConfig.kt <<'EOF'
+package com.poco.schedulewidget
+
+import java.time.LocalDate
+
+data class SubjectStyle(val name: String, val aliases: List<String>, val icon: Int, val color: Int)
+
+object SubjectConfig {
+    // Единый каталог: каноническое имя, варианты написания, drawable и цвет.
+    val subjects = listOf(
+        SubjectStyle("Физика", listOf("физика"), R.drawable.ic_atom, 0xFF65C9FF.toInt()),
+        SubjectStyle("Алгебра", listOf("алгебра"), R.drawable.ic_graph, 0xFF829DFF.toInt()),
+        SubjectStyle("Геометрия", listOf("геометрия"), R.drawable.ic_cube, 0xFFB39BFF.toInt()),
+        SubjectStyle("Химия", listOf("химия"), R.drawable.ic_flask, 0xFF65DDB5.toInt()),
+        SubjectStyle("Английский язык", listOf("английский", "англ. язык"), R.drawable.ic_globe, 0xFF64C8E8.toInt()),
+        SubjectStyle("Физкультура", listOf("физкультура", "физическая культура"), R.drawable.ic_ball, 0xFFFFB45C.toInt()),
+        SubjectStyle("ОБЗР", listOf("обзр", "основы безопасности и защиты родины"), R.drawable.ic_shield, 0xFF65D6A3.toInt()),
+        SubjectStyle("Литература", listOf("литература"), R.drawable.ic_book_pen, 0xFFC59AFF.toInt()),
+        SubjectStyle("Разговоры о важном", listOf("разговоры о важном", "ров"), R.drawable.ic_chat, 0xFF73B7FF.toInt()),
+        SubjectStyle("Русский язык", listOf("русский", "русский язык"), R.drawable.ic_letters, 0xFFFF8F9D.toInt()),
+        SubjectStyle("История", listOf("история"), R.drawable.ic_hourglass, 0xFFE6B66C.toInt()),
+        SubjectStyle("Информатика", listOf("информатика"), R.drawable.ic_chip, 0xFF75D8E8.toInt()),
+        SubjectStyle("Биология", listOf("биология"), R.drawable.ic_leaf, 0xFF83D68B.toInt()),
+        SubjectStyle("География", listOf("география"), R.drawable.ic_compass, 0xFF69CDBB.toInt()),
+        SubjectStyle("Обществознание", listOf("обществознание", "общество"), R.drawable.ic_people, 0xFFE3A0D4.toInt()),
+        SubjectStyle("Технология", listOf("технология", "труд"), R.drawable.ic_tools, 0xFFE7A96B.toInt()),
+        SubjectStyle("Музыка", listOf("музыка"), R.drawable.ic_music, 0xFFB69AFF.toInt())
+    )
+    val holidayRanges = listOf(
+        "2026-12-28" to "2027-01-10",
+        "2027-03-22" to "2027-03-28"
+    )
+    private val fallback = SubjectStyle("Предмет", emptyList(), R.drawable.ic_default, 0xFF9BAAC5.toInt())
+    private fun norm(s: String) = s.lowercase().replace("ё","е").replace(Regex("[^а-яa-z0-9]+")," ").trim()
+    fun find(name: String): SubjectStyle {
+        val n = norm(name)
+        return subjects.firstOrNull { norm(it.name) == n || it.aliases.any { a -> norm(a) == n } } ?: fallback
+    }
+    fun isHoliday(d: LocalDate) = holidayRanges.any { (a,b) ->
+        runCatching { !d.isBefore(LocalDate.parse(a)) && !d.isAfter(LocalDate.parse(b)) }.getOrDefault(false)
+    }
+    fun nextSchoolDate(start: LocalDate): LocalDate {
+        var d = start
+        repeat(370) { if (d.dayOfWeek.value != 7 && !isHoliday(d)) return d else d = d.plusDays(1) }
+        return start
+    }
+}
+EOF
+
 
 # ---------------------------------------------------------------------------
 # 8. Kotlin: рендер RemoteViews + кольцо прогресса через Canvas в Bitmap
@@ -1020,127 +898,55 @@ import android.graphics.Typeface
 import android.widget.RemoteViews
 
 object WidgetRenderer {
-
-    private val FLAGS = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-
-    fun build(context: Context, state: WidgetState): RemoteViews {
-        val rv = RemoteViews(context.packageName, R.layout.widget_schedule)
-        rv.setTextViewText(R.id.status, state.status)
-        rv.setTextViewText(R.id.icon, state.icon)
-        rv.setTextViewText(R.id.current, state.main)
-        rv.setTextViewText(R.id.day, if (state.isAuto) state.dayLabel else state.dayLabel + " ↺")
-        rv.setTextColor(R.id.day, if (state.isAuto) Palette.GRAY else Palette.BLUE)
-        rv.setTextViewText(R.id.lessons, state.list)
-        rv.setTextViewText(R.id.next_time, state.nextTime)
-        rv.setTextViewText(R.id.next_name, state.nextName)
-        rv.setImageViewBitmap(R.id.ring, ringBitmap(context, state))
-
-        // Тап по виджету — экран настроек
-        rv.setOnClickPendingIntent(
-            R.id.root,
-            PendingIntent.getActivity(
-                context, 10,
-                Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                FLAGS
-            )
-        )
-        // Круглая кнопка — следующий день по кругу прямо на рабочем столе
-        rv.setOnClickPendingIntent(
-            R.id.btn_next_day,
-            PendingIntent.getBroadcast(
-                context, 11,
-                Intent(context, ScheduleWidgetProvider::class.java).setAction(ScheduleWidgetProvider.ACTION_CYCLE),
-                FLAGS
-            )
-        )
-        // Тап по дню недели — возврат к «сегодня»
-        rv.setOnClickPendingIntent(
-            R.id.day,
-            PendingIntent.getBroadcast(
-                context, 12,
-                Intent(context, ScheduleWidgetProvider::class.java).setAction(ScheduleWidgetProvider.ACTION_RESET),
-                FLAGS
-            )
-        )
+    private val FLAGS=PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    fun build(context:Context,state:WidgetState):RemoteViews {
+        val rv=RemoteViews(context.packageName,R.layout.widget_schedule)
+        rv.setTextViewText(R.id.status,state.status)
+        rv.setImageViewResource(R.id.status_icon,state.statusIcon)
+        rv.setImageViewResource(R.id.subject_icon,state.mainIcon)
+        rv.setInt(R.id.subject_icon,"setColorFilter",state.mainColor)
+        rv.setInt(R.id.subject_halo,"setBackgroundColor",(state.mainColor and 0x00FFFFFF) or 0x33000000)
+        rv.setTextViewText(R.id.current,state.main)
+        rv.setTextViewText(R.id.day,if(state.isAuto) state.dayLabel else state.dayLabel+" ↺")
+        rv.setTextColor(R.id.day,if(state.isAuto) Palette.GRAY else Palette.BLUE)
+        rv.removeAllViews(R.id.lessons_container)
+        state.list.take(7).forEachIndexed { i,item ->
+            val row=RemoteViews(context.packageName,R.layout.widget_lesson_row)
+            row.setImageViewResource(R.id.lesson_icon,item.icon)
+            row.setInt(R.id.lesson_icon,"setColorFilter",item.color)
+            row.setTextViewText(R.id.lesson_name,"${i+1}. ${item.name}")
+            row.setTextColor(R.id.lesson_name,if(item.active)item.color else if(item.past)Palette.PAST else Palette.TEXT)
+            if(item.past) row.setInt(R.id.lesson_name,"setPaintFlags",Paint.STRIKE_THRU_TEXT_FLAG)
+            rv.addView(R.id.lessons_container,row)
+        }
+        rv.setTextViewText(R.id.next_time,state.nextTime); rv.setTextViewText(R.id.next_name,state.nextName)
+        rv.setImageViewBitmap(R.id.ring,ringBitmap(context,state))
+        rv.setOnClickPendingIntent(R.id.root,PendingIntent.getActivity(context,10,Intent(context,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),FLAGS))
+        rv.setOnClickPendingIntent(R.id.btn_next_day,PendingIntent.getBroadcast(context,11,Intent(context,ScheduleWidgetProvider::class.java).setAction(ScheduleWidgetProvider.ACTION_CYCLE),FLAGS))
+        rv.setOnClickPendingIntent(R.id.day,PendingIntent.getBroadcast(context,12,Intent(context,ScheduleWidgetProvider::class.java).setAction(ScheduleWidgetProvider.ACTION_RESET),FLAGS))
         return rv
     }
-
-    /** Кольцо прогресса рисуется программно: Canvas -> Bitmap -> ImageView. */
-    fun ringBitmap(context: Context, state: WidgetState): Bitmap {
-        val d = context.resources.displayMetrics.density
-        val size = Math.round(44 * d).coerceAtLeast(64)
-        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bmp)
-        val stroke = 4.2f * d
-        val inset = stroke / 2f + d
-        val oval = RectF(inset, inset, size - inset, size - inset)
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = stroke
-            strokeCap = Paint.Cap.ROUND
-        }
-
-        paint.color = Palette.TRACK
-        canvas.drawArc(oval, 0f, 360f, false, paint)
-
-        when (state.ringMode) {
-            RingMode.DONE -> {
-                paint.color = Palette.BLUE
-                canvas.drawArc(oval, -90f, 360f, false, paint)
-                val check = Path().apply {
-                    moveTo(size * 0.30f, size * 0.52f)
-                    lineTo(size * 0.44f, size * 0.65f)
-                    lineTo(size * 0.72f, size * 0.36f)
-                }
-                val cp = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    style = Paint.Style.STROKE
-                    strokeWidth = 3.6f * d
-                    strokeCap = Paint.Cap.ROUND
-                    strokeJoin = Paint.Join.ROUND
-                    color = Palette.WHITE
-                }
-                canvas.drawPath(check, cp)
-            }
-            RingMode.PLAN -> {
-                paint.color = Palette.BLUE
-                canvas.drawArc(oval, -90f, 360f, false, paint)
-                drawCenter(canvas, size, d, state.ringCenter, state.ringSub, Palette.WHITE)
-            }
-            RingMode.PROGRESS -> {
-                val sweep = state.ringProgress.coerceIn(0f, 1f) * 360f
-                if (sweep > 0.5f) {
-                    paint.color = Palette.BLUE
-                    canvas.drawArc(oval, -90f, sweep, false, paint)
-                }
-                drawCenter(canvas, size, d, state.ringCenter, state.ringSub, Palette.WHITE)
-            }
-            RingMode.EMPTY -> drawCenter(canvas, size, d, state.ringCenter, state.ringSub, Palette.GRAY)
+    fun ringBitmap(context:Context,state:WidgetState):Bitmap {
+        val d=context.resources.displayMetrics.density; val size=(44*d).toInt().coerceAtLeast(64)
+        val bmp=Bitmap.createBitmap(size,size,Bitmap.Config.ARGB_8888); val c=Canvas(bmp)
+        val stroke=4.2f*d; val inset=stroke/2+d; val oval=RectF(inset,inset,size-inset,size-inset)
+        val p=Paint(Paint.ANTI_ALIAS_FLAG).apply { style=Paint.Style.STROKE; strokeWidth=stroke; strokeCap=Paint.Cap.ROUND; color=Palette.TRACK }
+        c.drawArc(oval,0f,360f,false,p)
+        when(state.ringMode) {
+            RingMode.DONE,RingMode.PLAN -> { p.color=Palette.BLUE; c.drawArc(oval,-90f,360f,false,p)
+                if(state.ringMode==RingMode.PLAN) center(c,size,d,state.ringCenter,state.ringSub,Palette.WHITE)
+                else { val path=Path().apply { moveTo(size*.30f,size*.52f); lineTo(size*.44f,size*.65f); lineTo(size*.72f,size*.36f) }
+                    val q=Paint(Paint.ANTI_ALIAS_FLAG).apply { style=Paint.Style.STROKE; strokeWidth=3.6f*d; strokeCap=Paint.Cap.ROUND; strokeJoin=Paint.Join.ROUND; color=Palette.WHITE }; c.drawPath(path,q) } }
+            RingMode.PROGRESS -> { p.color=Palette.BLUE; c.drawArc(oval,-90f,state.ringProgress.coerceIn(0f,1f)*360f,false,p); center(c,size,d,state.ringCenter,state.ringSub,Palette.WHITE) }
+            RingMode.EMPTY -> center(c,size,d,state.ringCenter,state.ringSub,Palette.GRAY)
         }
         return bmp
     }
-
-    private fun drawCenter(canvas: Canvas, size: Int, d: Float, text: String, sub: String, color: Int) {
-        if (text.isEmpty()) return
-        val cx = size / 2f
-        val cy = size / 2f
-        val num = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            this.color = color
-            textSize = 12.5f * d
-            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-            textAlign = Paint.Align.CENTER
-        }
-        if (sub.isEmpty()) {
-            canvas.drawText(text, cx, cy + num.textSize * 0.36f, num)
-        } else {
-            val sp = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                this.color = Palette.GRAY
-                textSize = 6.5f * d
-                typeface = Typeface.create("sans-serif", Typeface.NORMAL)
-                textAlign = Paint.Align.CENTER
-            }
-            canvas.drawText(text, cx, cy + num.textSize * 0.12f, num)
-            canvas.drawText(sub, cx, cy + num.textSize * 0.12f + 7.8f * d, sp)
-        }
+    private fun center(c:Canvas,size:Int,d:Float,t:String,s:String,color:Int) {
+        if(t.isEmpty())return
+        val p=Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color=color;textSize=12.5f*d;typeface=Typeface.DEFAULT_BOLD;textAlign=Paint.Align.CENTER }
+        c.drawText(t,size/2f,size/2f+p.textSize*.35f,p)
+        if(s.isNotEmpty()){p.textSize=6.5f*d;p.color=Palette.GRAY;c.drawText(s,size/2f,size/2f+10*d,p)}
     }
 }
 EOF
