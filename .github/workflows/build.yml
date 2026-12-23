@@ -28,19 +28,62 @@ jobs:
         with:
           gradle-version: '8.10.2'
 
+      - name: Check setup script syntax
+        run: bash -n setup.sh
+
       - name: Generate Android project
+        run: bash setup.sh
+
+      - name: Validate generated source and XML
         run: |
-          SKIP_WRAPPER=1 bash setup.sh
-          test -f ScheduleWidget/settings.gradle.kts
-          test -f ScheduleWidget/app/src/main/AndroidManifest.xml
-          test -s ScheduleWidget/app/src/main/res/layout/widget_schedule.xml
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          root = Path("ScheduleWidget/app/src/main")
+          required = [
+              root / "java/com/poco/schedulewidget/ScheduleRepo.kt",
+              root / "java/com/poco/schedulewidget/ScheduleEngine.kt",
+              root / "java/com/poco/schedulewidget/WidgetRenderer.kt",
+              root / "java/com/poco/schedulewidget/ScheduleWidgetProvider.kt",
+              root / "java/com/poco/schedulewidget/MainActivity.kt",
+              root / "AndroidManifest.xml",
+              root / "res/layout/widget_schedule.xml",
+              root / "res/layout/activity_main.xml",
+              root / "res/xml/schedule_widget_info.xml",
+              root / "res/values/strings.xml",
+              root / "res/values/themes.xml",
+          ]
+          for path in required:
+              assert path.is_file() and path.stat().st_size > 0, f"Missing or empty: {path}"
+          xml_files = list(root.rglob("*.xml"))
+          for path in xml_files:
+              ET.parse(path)
+          print(f"Validated {len(required)} required files and {len(xml_files)} XML files.")
+          PY
 
       - name: Build debug APK
         working-directory: ScheduleWidget
         run: gradle assembleDebug --no-daemon --stacktrace
 
-      - name: Verify APK
-        run: test -s ScheduleWidget/app/build/outputs/apk/debug/app-debug.apk
+      - name: Verify APK archive
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          apk = Path("ScheduleWidget/app/build/outputs/apk/debug/app-debug.apk")
+          assert apk.is_file() and apk.stat().st_size > 0, "APK is missing or empty"
+          with ZipFile(apk) as archive:
+              bad_entry = archive.testzip()
+              assert bad_entry is None, f"Corrupt APK entry: {bad_entry}"
+              names = set(archive.namelist())
+              required = {"AndroidManifest.xml", "resources.arsc", "res/layout/widget_schedule.xml"}
+              missing = required - names
+              assert not missing, f"APK is missing entries: {sorted(missing)}"
+              assert any(name.startswith("classes") and name.endswith(".dex") for name in names), "No DEX bytecode found"
+          print(f"APK archive is valid: {apk.stat().st_size} bytes")
+          PY
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
