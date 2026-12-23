@@ -357,8 +357,7 @@ class MainActivity : Activity() {
             line.pressable { editLesson(i) }
             line.setOnLongClickListener { v ->
                 val clip = android.content.ClipData.newPlainText("lesson_index", i.toString())
-                if (Build.VERSION.SDK_INT >= 24) v.startDragAndDrop(clip, View.DragShadowBuilder(v), null, 0)
-                else @Suppress("DEPRECATION") v.startDrag(clip, View.DragShadowBuilder(v), null, 0)
+                v.startDragAndDrop(clip, View.DragShadowBuilder(v), null, 0)
                 true
             }
             line.setOnDragListener { v, event ->
