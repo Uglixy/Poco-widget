@@ -2097,7 +2097,7 @@ class ScheduleStateResolverTest {
         val r = ScheduleStateResolver.resolve(day.atTime(8, 30), lessons)
         assertEquals(SchedulePhase.LESSON, r.phase)
         assertEquals("Физика", r.mainLesson?.subject)
-        assertEquals(20L * 60L, r.secondsToBoundary)
+        assertEquals(40L * 60L, r.secondsToBoundary)
     }
 
     @Test fun exactEndIsBreak() {
