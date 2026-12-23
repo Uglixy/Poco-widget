@@ -2239,7 +2239,7 @@ object WidgetSettings {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt(KEY_ACCENT, color).apply()
     }
     fun resolvedAccent(context: Context, subjectColor: Int): Int =
-        accent(context).let { if(it==AUTO_SUBJECT) subjectColor else it }
+        when (val value=accent(context)) { AUTO_SUBJECT -> subjectColor; -2 -> 0xFF4FC3F7.toInt(); else -> value }
 
     fun background(context: Context, style: Int): Int {
         val styleName = when (style) { BLUE_GLASS -> "blue"; WARM -> "warm"; else -> "dark" }
