@@ -62,6 +62,10 @@ jobs:
           print(f"Validated {len(required)} required files and {len(xml_files)} XML files.")
           PY
 
+      - name: Run unit tests
+        working-directory: ScheduleWidget
+        run: gradle testDebugUnitTest --no-daemon --stacktrace
+
       - name: Build debug APK
         working-directory: ScheduleWidget
         run: gradle assembleDebug --no-daemon --stacktrace
