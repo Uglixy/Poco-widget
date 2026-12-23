@@ -257,7 +257,8 @@ cat > app/src/main/res/layout/widget_schedule.xml <<'EOF'
   </LinearLayout>
   <LinearLayout android:id="@+id/current_row" android:layout_width="match_parent" android:layout_height="wrap_content"
    android:layout_below="@id/status_row" android:layout_marginTop="4dp" android:orientation="horizontal" android:gravity="center_vertical">
-   <FrameLayout android:id="@+id/subject_halo" android:layout_width="44dp" android:layout_height="44dp" android:background="@drawable/subject_halo">
+   <FrameLayout android:layout_width="44dp" android:layout_height="44dp">
+    <ImageView android:id="@+id/subject_halo" android:layout_width="44dp" android:layout_height="44dp" android:src="@drawable/subject_halo"/>
     <ImageView android:id="@+id/subject_icon" android:layout_width="40dp" android:layout_height="40dp" android:layout_gravity="center" android:src="@drawable/ic_graph"/>
    </FrameLayout>
    <TextView android:id="@+id/current" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
@@ -296,15 +297,37 @@ cat > app/src/main/res/layout/widget_lesson_row.xml <<'EOF'
   android:text="1. Алгебра" android:textColor="#C9D2E3" android:textSize="10sp" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false"/>
 </LinearLayout>
 EOF
-cat > app/src/main/res/drawable/subject_halo.xml <<'EOF'
+cat > app/src/main/res/layout/widget_schedule_compact.xml <<'EOF'
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
- <gradient android:type="radial" android:gradientRadius="24dp" android:centerColor="#553D7BFF" android:endColor="#003D7BFF"/>
- <stroke android:width="1dp" android:color="#44FFFFFF"/>
-</shape>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root"
+ android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical"
+ android:background="@drawable/widget_bg" android:padding="8dp">
+ <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+  <ImageView android:id="@+id/status_icon" android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/ic_status_book"/>
+  <TextView android:id="@+id/status" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+   android:layout_marginStart="4dp" android:text="ИДЁТ УРОК" android:textColor="#3D7BFF" android:textSize="9sp"
+   android:textStyle="bold" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false"/>
+ </LinearLayout>
+ <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical">
+  <FrameLayout android:layout_width="48dp" android:layout_height="48dp">
+   <ImageView android:id="@+id/subject_halo" android:layout_width="48dp" android:layout_height="48dp" android:src="@drawable/subject_halo"/>
+   <ImageView android:id="@+id/subject_icon" android:layout_width="42dp" android:layout_height="42dp" android:layout_gravity="center" android:src="@drawable/ic_graph"/>
+  </FrameLayout>
+  <TextView android:id="@+id/current" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+   android:layout_marginStart="4dp" android:text="Англ. яз." android:textColor="#FFFFFF" android:textSize="15sp"
+   android:textStyle="bold" android:maxLines="2" android:ellipsize="end" android:includeFontPadding="false"/>
+ </LinearLayout>
+ <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+  <ImageView android:id="@+id/ring" android:layout_width="36dp" android:layout_height="36dp" android:src="@drawable/ring_placeholder"/>
+  <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="6dp" android:orientation="vertical">
+   <TextView android:id="@+id/next_time" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="08:30 – 09:15"
+    android:textColor="#FFFFFF" android:textSize="12sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false"/>
+   <TextView android:id="@+id/next_name" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Первый урок"
+    android:textColor="#9AA4BB" android:textSize="9sp" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false"/>
+  </LinearLayout>
+ </LinearLayout>
+</LinearLayout>
 EOF
-
-
 
 cat > app/src/main/res/drawable/widget_bg.xml <<'EOF'
 <?xml version="1.0" encoding="utf-8"?>
@@ -770,96 +793,107 @@ import java.time.LocalTime
 import kotlin.math.ceil
 
 object Palette {
-    val BLUE=0xFF3D7BFF.toInt(); val TRACK=0xFF1A2440.toInt(); val WHITE=0xFFFFFFFF.toInt()
-    val TEXT=0xFFC9D2E3.toInt(); val GRAY=0xFF8B93A7.toInt(); val PAST=0xFF5A6376.toInt()
+ val BLUE=0xFF3D7BFF.toInt(); val TRACK=0xFF1A2440.toInt(); val WHITE=0xFFFFFFFF.toInt()
+ val TEXT=0xFFC9D2E3.toInt(); val GRAY=0xFF8B93A7.toInt(); val PAST=0xFF5A6376.toInt()
 }
-enum class RingMode { PROGRESS, DONE, PLAN, EMPTY }
+enum class RingMode { PROGRESS,DONE,PLAN,EMPTY }
 data class LessonRow(val name:String,val icon:Int,val color:Int,val past:Boolean,val active:Boolean)
 data class WidgetState(
-    val dayIndex:Int,val dayLabel:String,val isAuto:Boolean,val isToday:Boolean,
-    val status:String,val statusIcon:Int,val mainIcon:Int,val mainColor:Int,val main:String,
-    val ringMode:RingMode,val ringProgress:Float,val ringCenter:String,val ringSub:String,
-    val nextTime:String,val nextName:String,val list:List<LessonRow>
+ val dayIndex:Int,val dayLabel:String,val isAuto:Boolean,val isToday:Boolean,
+ val status:String,val statusIcon:Int,val mainIcon:Int,val mainColor:Int,val main:String,
+ val ringMode:RingMode,val ringProgress:Float,val ringCenter:String,val ringSub:String,
+ val nextTime:String,val nextName:String,val list:List<LessonRow>
 )
 
 object ScheduleEngine {
-    fun compute(context:Context, now:LocalTime=LocalTime.now(), date:LocalDate=LocalDate.now()):WidgetState {
-        val auto=ScheduleRepo.isAuto(context)
-        val weekend=date.dayOfWeek.value==7
-        val holiday=SubjectConfig.isHoliday(date)
-        val off=auto&&(weekend||holiday)
-        val shownDate=if(off) SubjectConfig.nextSchoolDate(date.plusDays(1)) else date
-        val day=if(auto) shownDate.dayOfWeek.value-1 else ScheduleRepo.displayedDay(context)
-        val lessons=ScheduleRepo.lessons(context,day.coerceIn(0,5))
-        val pairs=lessons.zip(ScheduleRepo.bells(context))
-        val minute=now.hour*60+now.minute
-        val night=minute>=1380||minute<300
-        fun nextDate(from:LocalDate)=SubjectConfig.nextSchoolDate(from.plusDays(1))
-        fun rows(xs:List<String>,active:Int=-1,past:Int=0)=xs.take(7).mapIndexed { i,n ->
-            val c=SubjectConfig.find(n); LessonRow(n,c.icon,c.color,i<past,i==active)
-        }
-        fun info(from:LocalDate):Triple<Int,String,String>{
-            val d=nextDate(from); val idx=d.dayOfWeek.value-1
-            return Triple(idx,ScheduleRepo.bells(context).firstOrNull()?.startText?: "—",ScheduleRepo.lessons(context,idx).firstOrNull()?: "Уроков нет")
-        }
-        fun make(status:String,statusIcon:Int,idx:Int,main:String,ring:RingMode=RingMode.PLAN,progress:Float=1f,
-                 center:String="",sub:String="",time:String="—",next:String="",list:List<LessonRow> = rows(lessons),todayFlag:Boolean=false):WidgetState {
-            val c=SubjectConfig.find(main)
-            return WidgetState(idx,ScheduleRepo.DAY_SHORT[idx],auto,todayFlag,status,statusIcon,c.icon,c.color,main,ring,progress,center,sub,time,next,list)
-        }
-        if(!auto) {
-            val first=pairs.firstOrNull(); val last=pairs.lastOrNull()
-            return make("ПЛАН УРОКОВ",R.drawable.ic_status_book,day,first?.first?:"Уроков нет",
-                if(pairs.isEmpty()) RingMode.EMPTY else RingMode.PLAN,1f,lessons.size.toString(),"ур.",
-                if(first!=null&&last!=null) "${first.second.startText} – ${last.second.endText}" else "Нет звонков",
-                "Всего уроков: ${lessons.size}",rows(lessons))
-        }
-        if(off) {
-            val (idx,time,name)=info(date); val next=ScheduleRepo.lessons(context,idx)
-            return make(if(holiday) "КАНИКУЛЫ" else "ВЫХОДНОЙ",R.drawable.ic_palm,idx,next.firstOrNull()?:"Уроков нет",
-                center=next.size.toString(),sub="ур.",time=time,next="Первый · $name",list=rows(next))
-        }
-        if(night) {
-            val (idx,time,name)=info(date); val next=ScheduleRepo.lessons(context,idx)
-            return make("НОЧЬ",R.drawable.ic_moon,idx,next.firstOrNull()?:"Уроков нет",
-                center=next.size.toString(),sub="ур.",time=time,next="Первый · $name",list=rows(next))
-        }
-        if(pairs.isEmpty()) {
-            val (idx,time,name)=info(date); val next=ScheduleRepo.lessons(context,idx)
-            return make("ПОСЛЕ УРОКОВ",R.drawable.ic_headphones,idx,next.firstOrNull()?:"Уроков нет",
-                RingMode.EMPTY,center="0",sub="ур.",time=time,next="Первый · $name",list=rows(next))
-        }
-        val first=pairs.first()
-        if(minute<first.second.start) {
-            val mins=ceil(first.second.start-(now.hour*60+now.minute+now.second/60f)).toInt()
-            return make("УТРО",R.drawable.ic_sun,day,first.first,RingMode.PROGRESS,
-                ((minute-(first.second.start-60f))/60f).coerceIn(.03f,1f),mins.toString(),"мин",
-                "${first.second.startText} – ${first.second.endText}","Первый · ${first.first}",rows(lessons,0),true)
-        }
-        pairs.forEachIndexed { i,p ->
-            val (name,b)=p
-            if(minute>=b.start&&minute<b.end) {
-                val mins=ceil(b.end-(now.hour*60+now.minute+now.second/60f)).toInt()
-                val following=pairs.getOrNull(i+1); val inf=info(date)
-                return make("ИДЁТ УРОК",R.drawable.ic_status_book,day,name,RingMode.PROGRESS,
-                    ((minute-b.start)/(b.end-b.start).toFloat()).coerceIn(0f,1f),mins.toString(),"мин",
-                    following?.let { "${it.second.startText} – ${it.second.endText}" }?:inf.second,
-                    following?.let { "Далее · ${it.first}" }?:"Первый · ${inf.third}",rows(lessons,i,i),true)
-            }
-            val following=pairs.getOrNull(i+1)
-            if(following!=null&&minute>=b.end&&minute<following.second.start) {
-                val mins=ceil(following.second.start-(now.hour*60+now.minute+now.second/60f)).toInt()
-                return make("ПЕРЕМЕНА",R.drawable.ic_bolt,day,following.first,RingMode.PROGRESS,
-                    ((minute-b.end)/(following.second.start-b.end).toFloat()).coerceIn(0f,1f),mins.toString(),"мин",
-                    "${following.second.startText} – ${following.second.endText}","Следующий · ${following.first}",rows(lessons,i+1,i+1),true)
-            }
-        }
-        val friday=date.dayOfWeek.value==5&&minute>=1080
-        val (idx,time,name)=info(date); val next=ScheduleRepo.lessons(context,idx)
-        return make(if(friday) "ВЕЧЕР ПЯТНИЦЫ" else "ПОСЛЕ УРОКОВ",
-            if(friday) R.drawable.ic_palm else R.drawable.ic_headphones,idx,next.firstOrNull()?:"Уроков нет",
-            RingMode.DONE,time=time,next="Первый · $name",list=rows(next))
-    }
+ fun compute(context:Context,now:LocalTime=LocalTime.now(),date:LocalDate=LocalDate.now()):WidgetState {
+  val auto=ScheduleRepo.isAuto(context); val minute=now.hour*60+now.minute
+  val night=minute>=1380 || minute<300
+  fun idx(d:LocalDate)=(d.dayOfWeek.value-1).coerceIn(0,5)
+  fun rows(xs:List<String>,active:Int=-1,past:Int=0)=xs.take(7).mapIndexed { i,n ->
+   val c=SubjectConfig.find(n); LessonRow(n,c.icon,c.color,i<past,i==active)
+  }
+  fun make(status:String,statusIcon:Int,target:LocalDate,main:String,ring:RingMode=RingMode.PLAN,
+   progress:Float=1f,center:String="",sub:String="",time:String="—",next:String="",
+   list:List<LessonRow> = rows(ScheduleRepo.lessons(context,idx(target))),todayFlag:Boolean=false):WidgetState {
+   val d=idx(target); val c=SubjectConfig.find(main)
+   return WidgetState(d,ScheduleRepo.DAY_SHORT[d],auto,todayFlag,status,statusIcon,c.icon,c.color,main,ring,progress,center,sub,time,next,list)
+  }
+  fun nextTarget()=SubjectConfig.nextSchoolDate(date.plusDays(1))
+  fun nightTarget()=if(minute<300) SubjectConfig.nextSchoolDate(date) else nextTarget()
+  fun first(target:LocalDate):Pair<String,String> {
+   val d=idx(target); return (ScheduleRepo.bells(context).firstOrNull()?.startText?:"—") to (ScheduleRepo.lessons(context,d).firstOrNull()?:"Уроков нет")
+  }
+
+  if(!auto) {
+   val d=ScheduleRepo.displayedDay(context); val target=date.with(java.time.DayOfWeek.of(d+1))
+   val ls=ScheduleRepo.lessons(context,d); val bells=ScheduleRepo.bells(context)
+   val last=bells.getOrNull((ls.size-1).coerceAtLeast(0))
+   return make("ПЛАН УРОКОВ",R.drawable.ic_status_book,target,ls.firstOrNull()?:"Уроков нет",
+    if(ls.isEmpty())RingMode.EMPTY else RingMode.PLAN,1f,ls.size.toString(),"ур.",
+    if(ls.isNotEmpty()&&bells.isNotEmpty()) "\${bells.first().startText} – \${last?.endText?:bells.first().endText}" else "Нет звонков",
+    "Всего уроков: \${ls.size}",rows(ls))
+  }
+
+  // Приоритет 1: воскресенье и каникулы. Суббота остаётся учебным днём.
+  val holiday=SubjectConfig.isHoliday(date)
+  if(date.dayOfWeek.value==7||holiday) {
+   val target=nextTarget(); val ls=ScheduleRepo.lessons(context,idx(target)); val inf=first(target)
+   return make(if(holiday)"КАНИКУЛЫ" else "ВЫХОДНОЙ",R.drawable.ic_palm,target,ls.firstOrNull()?:"Уроков нет",
+    center=ls.size.toString(),sub="ур.",time=inf.first,next="Первый · \${inf.second}",list=rows(ls))
+  }
+
+  val today=idx(date); val lessons=ScheduleRepo.lessons(context,today)
+  val pairs=lessons.zip(ScheduleRepo.bells(context).take(lessons.size))
+
+  // Приоритеты 2–3: урок и перемена.
+  pairs.forEachIndexed { i,p ->
+   val (name,b)=p
+   if(minute>=b.start&&minute<b.end) {
+    val left=ceil(b.end-(minute+now.second/60f)).toInt().coerceAtLeast(0); val following=pairs.getOrNull(i+1)
+    val time=following?.let { "\${it.second.startText} – \${it.second.endText}" }?:b.endText
+    val label=following?.let { "Далее · \${it.first}" }?:"Урок \${i+1} · $name"
+    return make("ИДЁТ УРОК",R.drawable.ic_status_book,date,name,RingMode.PROGRESS,
+     ((minute-b.start)/(b.end-b.start).toFloat()).coerceIn(0f,1f),left.toString(),"мин",time,label,rows(lessons,i,i),true)
+   }
+   val following=pairs.getOrNull(i+1)
+   if(following!=null&&minute>=b.end&&minute<following.second.start) {
+    val left=ceil(following.second.start-(minute+now.second/60f)).toInt().coerceAtLeast(0)
+    return make("ПЕРЕМЕНА",R.drawable.ic_bolt,date,following.first,RingMode.PROGRESS,
+     ((minute-b.end)/(following.second.start-b.end).toFloat()).coerceIn(0f,1f),left.toString(),"мин",
+     "\${following.second.startText} – \${following.second.endText}","Следующий · \${following.first}",rows(lessons,i+1,i+1),true)
+   }
+  }
+
+  // Приоритет 4: пятница 18:00–22:59. С 23:00 уже ночь.
+  if(date.dayOfWeek.value==5&&minute>=1080&&minute<1380) {
+   val target=nextTarget(); val ls=ScheduleRepo.lessons(context,idx(target)); val inf=first(target)
+   return make("ВЕЧЕР ПЯТНИЦЫ",R.drawable.ic_palm,target,ls.firstOrNull()?:"Уроков нет",
+    RingMode.DONE,time=inf.first,next="Первый · \${inf.second}",list=rows(ls))
+  }
+
+  // Приоритет 5: ночь. После полуночи показываем расписание сегодняшнего учебного дня.
+  if(night) {
+   val target=nightTarget(); val ls=ScheduleRepo.lessons(context,idx(target)); val inf=first(target)
+   return make("НОЧЬ",R.drawable.ic_moon,target,ls.firstOrNull()?:"Уроков нет",
+    center=ls.size.toString(),sub="ур.",time=inf.first,next="Первый · \${inf.second}",list=rows(ls))
+  }
+
+  // Приоритет 6: утро от 05:00 до первого звонка.
+  val firstPair=pairs.firstOrNull()
+  if(minute>=300&&firstPair!=null&&minute<firstPair.second.start) {
+   val left=ceil(firstPair.second.start-(minute+now.second/60f)).toInt().coerceAtLeast(0)
+   return make("УТРО",R.drawable.ic_sun,date,firstPair.first,RingMode.PROGRESS,
+    (1f-left/60f).coerceIn(.03f,1f),left.toString(),"мин",
+    "\${firstPair.second.startText} – \${firstPair.second.endText}","Первый · \${firstPair.first}",rows(lessons,0),true)
+  }
+
+  // Приоритет 7: после уроков — следующий учебный день.
+  val target=nextTarget(); val ls=ScheduleRepo.lessons(context,idx(target)); val inf=first(target)
+  return make("ПОСЛЕ УРОКОВ",R.drawable.ic_headphones,target,ls.firstOrNull()?:"Уроков нет",
+   if(lessons.isEmpty())RingMode.EMPTY else RingMode.DONE,time=inf.first,
+   next="Первый · \${inf.second}",list=rows(ls))
+ }
 }
 EOF
 
