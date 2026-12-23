@@ -1084,7 +1084,7 @@ class ScheduleWidgetProvider:AppWidgetProvider() {
       SizeF(250f,110f) to WidgetRenderer.build(context,state,false),
       SizeF(110f,110f) to WidgetRenderer.build(context,state,true)
      )
-     manager.updateAppWidget(id,variants)
+     manager.updateAppWidget(id,android.widget.RemoteViews(variants))
     } else {
      val opts=manager.getAppWidgetOptions(id)
      val w=opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
