@@ -553,6 +553,89 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun quickTodayActions(index: Int, subject: String, room: String) {
+        val date = LocalDate.now()
+        AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+            .setTitle(subject)
+            .setItems(arrayOf("Отменить сегодня", "Заменить на сегодня", "Снять изменение")) { _, choice ->
+                when (choice) {
+                    0 -> {
+                        DayOverrides.set(this, date, index, DayOverrides.Change(true, subject, room))
+                        saved()
+                    }
+                    1 -> sheet { body, dialog ->
+                        body.addView(text("Замена на сегодня", 20f, face = display))
+                        val name = field(subject, "Предмет")
+                        val cabinet = field(room, "Кабинет")
+                        body.addView(name, lp(top = 12))
+                        body.addView(cabinet, lp(top = 8))
+                        body.addView(bigButton("Сохранить") {
+                            if (name.text.toString().isBlank()) toast("Укажи предмет") else {
+                                DayOverrides.set(this, date, index, DayOverrides.Change(false, name.text.toString().trim(), cabinet.text.toString().trim()))
+                                dialog.dismiss()
+                                saved()
+                            }
+                        }, lp(top = 14))
+                    }
+                    2 -> {
+                        DayOverrides.set(this, date, index, null)
+                        saved()
+                    }
+                }
+            }.setNegativeButton("Закрыть", null).show()
+    }
+
+    private fun importTextSchedule() {
+        AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+            .setTitle("Выбери день")
+            .setItems(Schedule.DAY_SHORT.take(6).toTypedArray()) { _, selectedDay ->
+                sheet { body, dialog ->
+                    body.addView(text("Импорт · ${Schedule.DAY_FULL[selectedDay]}", 20f, face = display))
+                    body.addView(text("Пример: 1. Физика 201, 2. Алгебра каб 305", 12f, DIM, regular), lp(top = 8))
+                    val input = field("", "Вставь список уроков", 7)
+                    body.addView(input, lp(top = 12))
+                    body.addView(bigButton("Импортировать") {
+                        val entries = TextScheduleParser.parse(input.text.toString())
+                        if (entries.isEmpty()) {
+                            toast("Не удалось распознать уроки. Используй формат «1. Физика 201»")
+                        } else {
+                            val current = Schedule.lessons(this, selectedDay)
+                            val bells = Schedule.parseBells(Schedule.prefs(this).getString("bells_day_$selectedDay", null)
+                                ?: Schedule.commonBells(this))
+                            val safeBells = bells.ifEmpty { current.map { Bell(it.start, it.end) } }
+                            val imported = entries.mapNotNull { entry ->
+                                val bell = safeBells.getOrNull(entry.number - 1) ?: current.getOrNull(entry.number - 1)?.let { Bell(it.start, it.end) }
+                                bell?.let { Lesson(entry.subject, entry.room, it.start, it.end) }
+                            }
+                            if (imported.isEmpty()) toast("В настройках звонков нет времени для этих номеров") else {
+                                Schedule.save(this, selectedDay, imported)
+                                dialog.dismiss()
+                                day = selectedDay
+                                saved()
+                                toast("Импортировано уроков: ${imported.size}")
+                            }
+                        }
+                    }, lp(top = 14))
+                }
+            }.setNegativeButton("Отмена", null).show()
+    }
+
+    private fun applyWallpaperAccent() {
+        if (Build.VERSION.SDK_INT < 27) {
+            toast("Цвета обоев доступны начиная с Android 8.1")
+            return
+        }
+        val colors = runCatching { getSystemService(WallpaperManager::class.java).getWallpaperColors(WallpaperManager.FLAG_SYSTEM) }.getOrNull()
+        val picked = colors?.primaryColor?.toArgb()
+        if (picked == null) {
+            toast("Не удалось получить цвет обоев")
+            return
+        }
+        change(look.copy(accent = picked, bySubject = false))
+        toast("Акцентный цвет взят с обоев")
+        rebuild()
+    }
+
     private fun saved() {
         ScheduleWidgetProvider.updateAll(this)
         rebuild()
