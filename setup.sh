@@ -420,6 +420,11 @@ ICON
 write_icon ic_atom "#FF65C9FF" "M24,21 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0 M5,21 C9,8 39,8 43,21 C39,34 9,34 5,21 Z M10,8 C24,3 40,32 37,39 C23,44 7,15 10,8 Z"
 write_icon ic_graph "#FF829DFF" "M7,40 L7,8 L11,8 L11,36 L42,36 L42,40 Z M13,31 L21,22 L27,27 L38,13 L41,16 L28,32 L21,27 L16,34 Z"
 write_icon ic_cube "#FFB39BFF" "M24,4 L42,14 L42,34 L24,44 L6,34 L6,14 Z M24,9 L11,16 L24,23 L37,16 Z M10,20 L21,26 L21,39 L10,32 Z M27,26 L38,20 L38,32 L27,39 Z"
+write_icon ic_triangle "#FF9FA8DA" "M24,6 L44,40 L4,40 Z M24,17 L14,35 L34,35 Z"
+write_icon ic_pen "#FFFF9E9E" "M8,36 L30,8 Q34,4 39,9 Q43,13 39,17 L17,40 L7,42 Z M28,12 L37,21 M7,42 L10,31"
+write_icon ic_column "#FFE6C07B" "M8,10 L40,10 L40,15 L8,15 Z M12,17 L17,17 L17,35 L12,35 Z M22,17 L27,17 L27,35 L22,35 Z M32,17 L37,17 L37,35 L32,35 Z M7,37 L41,37 L41,42 L7,42 Z M12,6 L36,6 L36,9 L12,9 Z"
+write_icon ic_laptop "#FFA0B4FF" "M12,7 L36,7 Q40,7 40,11 L40,31 L8,31 L8,11 Q8,7 12,7 Z M12,11 L36,11 L36,27 L12,27 Z M4,34 L44,34 L40,41 L8,41 Z"
+write_icon ic_cap "#FFB0BEC5" "M4,17 L24,7 L44,17 L24,27 Z M11,22 L11,32 Q24,42 37,32 L37,22 L24,29 Z M41,18 L41,33 L44,35 L44,18 Z"
 write_icon ic_flask "#FF65DDB5" "M17,5 L31,5 L31,10 L28,10 L28,21 L40,37 Q42,42 35,42 L13,42 Q6,42 9,37 L20,21 L20,10 L17,10 Z M18,31 L13,38 L35,38 L30,31 Z"
 write_icon ic_globe "#FF64C8E8" "M24,5 A19,19 0 1,0 24,43 A19,19 0 1,0 24,5 M24,7 C13,16 13,32 24,41 C35,32 35,16 24,7 M6,24 L42,24 M10,15 L38,15 M10,33 L38,33"
 write_icon ic_ball "#FFFFB45C" "M24,5 A19,19 0 1,0 24,43 A19,19 0 1,0 24,5 M24,5 L17,18 L24,25 L37,21 L43,24 M17,18 L6,15 M24,25 L19,42 M24,25 L36,36"
@@ -970,16 +975,16 @@ object SubjectConfig {
  val subjects=listOf(
   SubjectStyle("Физика",listOf("физика"),R.drawable.ic_atom,0xFF65C9FF.toInt()),
   SubjectStyle("Алгебра",listOf("алгебра"),R.drawable.ic_graph,0xFF829DFF.toInt()),
-  SubjectStyle("Геометрия",listOf("геометрия"),R.drawable.ic_cube,0xFFB39BFF.toInt()),
+  SubjectStyle("Геометрия",listOf("геометрия"),R.drawable.ic_triangle,0xFF9FA8DA.toInt()),
   SubjectStyle("Химия",listOf("химия"),R.drawable.ic_flask,0xFF65DDB5.toInt()),
   SubjectStyle("Английский язык",listOf("английский","англ. язык","английский яз."),R.drawable.ic_globe,0xFF64C8E8.toInt()),
   SubjectStyle("Физкультура",listOf("физкультура","физическая культура","физ-ра"),R.drawable.ic_ball,0xFFFFB45C.toInt()),
   SubjectStyle("ОБЗР",listOf("обзр","основы безопасности и защиты родины"),R.drawable.ic_shield,0xFF65D6A3.toInt()),
   SubjectStyle("Литература",listOf("литература"),R.drawable.ic_book_pen,0xFFC59AFF.toInt()),
   SubjectStyle("Разговоры о важном",listOf("разговоры о важном","ров"),R.drawable.ic_chat,0xFF73B7FF.toInt()),
-  SubjectStyle("Русский язык",listOf("русский","русский язык","рус. язык"),R.drawable.ic_letters,0xFFFF8F9D.toInt()),
-  SubjectStyle("История",listOf("история"),R.drawable.ic_hourglass,0xFFE6B66C.toInt()),
-  SubjectStyle("Информатика",listOf("информатика"),R.drawable.ic_chip,0xFF75D8E8.toInt()),
+  SubjectStyle("Русский язык",listOf("русский","русский язык","рус. язык"),R.drawable.ic_pen,0xFFFF9E9E.toInt()),
+  SubjectStyle("История",listOf("история"),R.drawable.ic_column,0xFFE6C07B.toInt()),
+  SubjectStyle("Информатика",listOf("информатика"),R.drawable.ic_laptop,0xFFA0B4FF.toInt()),
   SubjectStyle("Биология",listOf("биология"),R.drawable.ic_leaf,0xFF83D68B.toInt()),
   SubjectStyle("География",listOf("география"),R.drawable.ic_compass,0xFF69CDBB.toInt()),
   SubjectStyle("Обществознание",listOf("обществознание","общество"),R.drawable.ic_people,0xFFE3A0D4.toInt()),
@@ -988,7 +993,7 @@ object SubjectConfig {
  )
  // ISO-диапазоны: "2026-12-28" to "2027-01-10". Заполни датами своих каникул.
  val holidayRanges:List<Pair<String,String>> = emptyList()
- private val fallback=SubjectStyle("Предмет",emptyList(),R.drawable.ic_default,0xFF9BAAC5.toInt())
+ private val fallback=SubjectStyle("Предмет",emptyList(),R.drawable.ic_cap,0xFFB0BEC5.toInt())
  private fun norm(s:String)=s.lowercase().replace("ё","е").replace(Regex("[^а-яa-z0-9]+")," ").trim()
  fun find(name:String):SubjectStyle { val n=norm(name); return subjects.firstOrNull { norm(it.name)==n || it.aliases.any { a->norm(a)==n } } ?: fallback }
  fun shortName(name:String):String=when(norm(name)) {
