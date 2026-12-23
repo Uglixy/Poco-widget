@@ -1058,7 +1058,8 @@ object WidgetRenderer {
   val style=WidgetSettings.style(context)
   rv.setInt(R.id.root,"setBackgroundResource",WidgetSettings.background(context,style))
   val defaultStatusColor=when(style) { WidgetSettings.BLUE_GLASS -> 0xFFB8E5FF.toInt(); WidgetSettings.WARM -> 0xFFFFE9B8.toInt(); else -> 0xFF4FC3F7.toInt() }
-  val statusColor=if(WidgetSettings.accent(context)==WidgetSettings.AUTO_SUBJECT) defaultStatusColor else WidgetSettings.resolvedAccent(context,state.mainColor)
+  val selectedAccent=WidgetSettings.accent(context)
+  val statusColor=when(selectedAccent) { WidgetSettings.AUTO_SUBJECT -> state.mainColor; -2 -> defaultStatusColor; else -> selectedAccent }
   rv.setTextColor(R.id.status,statusColor)
   rv.setTextViewText(R.id.status,state.status)
   rv.setImageViewResource(R.id.status_icon,state.statusIcon)
@@ -1113,7 +1114,7 @@ object WidgetRenderer {
   c.drawArc(oval,0f,360f,false,p)
   when(state.ringMode) {
    RingMode.DONE,RingMode.PLAN -> { }
-   RingMode.PROGRESS->{p.color=Palette.BLUE;c.drawArc(oval,-90f,state.ringProgress.coerceIn(0f,1f)*360f,false,p);center(c,size,d,state.ringCenter,state.ringSub,Palette.WHITE)}
+   RingMode.PROGRESS->{p.color=WidgetSettings.resolvedAccent(context,state.mainColor);c.drawArc(oval,-90f,state.ringProgress.coerceIn(0f,1f)*360f,false,p);center(c,size,d,state.ringCenter,state.ringSub,Palette.WHITE)}
    RingMode.EMPTY->center(c,size,d,state.ringCenter,state.ringSub,Palette.GRAY)
   }
   return bmp
@@ -2206,7 +2207,7 @@ object WidgetSettings {
             .edit().putInt(KEY_HIGHLIGHT, value.coerceIn(0, 100)).apply()
     }
     fun accent(context: Context): Int =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY_ACCENT, AUTO_SUBJECT)
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY_ACCENT, -2)
     fun setAccent(context: Context, color: Int) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt(KEY_ACCENT, color).apply()
     }
