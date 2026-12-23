@@ -73,6 +73,17 @@ object Schedule {
         return entries.mapIndexed { i, (s, r) -> Lesson(s, r, b[i].start, b[i].end) }
     }
 
+    fun lessonsForDate(c: Context, date: java.time.LocalDate): List<Lesson> {
+        val day = date.dayOfWeek.value - 1
+        if (day !in 0..5) return emptyList()
+        val week = AlternateWeeks.forDate(c, date)
+        val key = if (week.isNotEmpty()) "lessons_${week}_$day" else "lessons_$day"
+        val entries = parseEntries(prefs(c).getString(key, null) ?: prefs(c).getString("lessons_$day", null) ?: DEFAULT_LESSONS[day])
+        val b = bells(c, day)
+        extend(b, entries.size)
+        return entries.mapIndexed { i, (subject, room) -> Lesson(subject, room, b[i].start, b[i].end) }
+    }
+
     fun week(c: Context): List<List<Lesson>> = (0..6).map { lessons(c, it) }
 
     fun save(c: Context, day: Int, list: List<Lesson>) {
