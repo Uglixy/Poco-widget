@@ -39,7 +39,7 @@ object DayOverrides {
 /** Parses free-form numbered lesson lists. Cabinet is optional. */
 object TextScheduleParser {
     data class Entry(val number: Int, val subject: String, val room: String)
-    private val item = Regex("""(?:^|[,;\n])\s*(\d{1,2})\s*[.)]\s*([^,;\n]+?)(?:\s+(?:каб(?:инет)?\.?\s*)?([A-Za-zА-Яа-яЁё0-9/-]+))?\s*(?=$|[,;\n])""", RegexOption.IGNORE_CASE)
+    private val item = Regex("""(?:^|[,;\n])\s*(\d{1,2})\s*[.)]\s*(.+?)(?:\s+(?:каб(?:инет)?\.?\s*)?(\d{1,4}[A-Za-zА-Яа-я]?))?\s*(?=$|[,;\n])""", RegexOption.IGNORE_CASE)
 
     fun parse(raw: String): List<Entry> {
         val result = mutableListOf<Entry>()
