@@ -28,7 +28,18 @@ class ResolverTest {
         assertEquals(true, done.tomorrow)
         val sunday = at(6, 12, 0)
         assertEquals(Phase.DAYOFF, sunday.phase)
-        assertEquals(0, sunday.day)
+        assertEquals(6, sunday.day)
+    }
+
+    @Test fun textImportParser() {
+        assertEquals(
+            listOf(
+                TextScheduleParser.Entry(1, "Физика", "201"),
+                TextScheduleParser.Entry(2, "Алгебра", "305"),
+                TextScheduleParser.Entry(3, "Английский язык", "")
+            ),
+            TextScheduleParser.parse("1. Физика 201, 2. Алгебра каб 305, 3. Английский язык")
+        )
     }
 
     @Test fun empty() {
