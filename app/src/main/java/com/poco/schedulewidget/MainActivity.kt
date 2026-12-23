@@ -5,6 +5,7 @@ import android.app.Activity
 import android.app.AlarmManager
 import android.app.AlertDialog
 import android.app.Dialog
+import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
@@ -12,6 +13,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.Build
@@ -20,6 +22,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
+import android.app.WallpaperManager
 import android.provider.Settings
 import android.text.InputType
 import android.text.TextUtils
@@ -325,28 +328,46 @@ class MainActivity : Activity() {
     private fun schedulePage(root: LinearLayout) {
         root.addView(title("Расписание"))
         root.addView(chips(Schedule.DAY_SHORT.take(6), day, 16) { day = it; handler.post { rebuild() } }, lp(top = 14))
+        if (AlternateWeeks.enabled(this)) {
+            val selected = if (AlternateWeeks.selected(this) == "A") 0 else 1
+            root.addView(chips(listOf("Неделя А", "Неделя Б"), selected) {
+                AlternateWeeks.select(this, if (it == 0) "A" else "B")
+                saved()
+            }, lp(top = 8))
+        }
 
-        val lessons = Schedule.lessons(this, day)
+        val todayIndex = LocalDate.now().dayOfWeek.value - 1
+        val lessons = if (day == todayIndex) DayOverrides.apply(this, LocalDate.now(), Schedule.lessons(this, day)) else Schedule.lessons(this, day)
         val state = ScheduleWidgetProvider.state(this)
         val list = card()
         if (lessons.isEmpty()) {
             list.addView(text("Уроков нет", 15f, DIM).apply { gravity = Gravity.CENTER; setPadding(0, dp(28), 0, dp(28)) })
         }
         lessons.forEachIndexed { i, lesson ->
-            val s = Subjects.find(lesson.subject)
+            val cancelled = lesson.subject.startsWith("✕ ")
+            val cleanSubject = lesson.subject.removePrefix("✕ ").trim()
+            val s = Subjects.find(cleanSubject)
             val line = row().apply {
                 minimumHeight = dp(56)
                 setPadding(dp(10), dp(8), dp(12), dp(8))
             }
             val icon = ImageView(this).apply {
                 setImageResource(s.icon)
-                setColorFilter(s.color)
+                setColorFilter(Color.WHITE)
                 setPadding(dp(9), dp(9), dp(9), dp(9))
-                background = round(alpha(s.color, .18f), 13)
+                background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                    intArrayOf(Color.WHITE, s.color, Color.rgb((Color.red(s.color) * .55f).toInt(), (Color.green(s.color) * .55f).toInt(), (Color.blue(s.color) * .55f).toInt()))).apply {
+                    cornerRadius = dp(13).toFloat()
+                }
+                elevation = dp(3).toFloat()
             }
             line.addView(icon, lp(dp(40), dp(40)))
             val texts = column()
-            texts.addView(text(lesson.subject, 15f).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END })
+            texts.addView(text(cleanSubject, 15f).apply {
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+                if (cancelled) { alpha = .38f; paintFlags = paintFlags or android.graphics.Paint.STRIKE_THRU_TEXT_FLAG }
+            })
             val sub = "${hhmm(lesson.start)}–${hhmm(lesson.end)}" + if (lesson.room.isBlank()) "" else " · каб. ${lesson.room}"
             texts.addView(text(sub, 12f, DIM, regular), lp(top = 4))
             line.addView(texts, lp(0, WC, 1f, left = 12))
@@ -355,6 +376,21 @@ class MainActivity : Activity() {
             if (state.phase == Phase.LESSON && day == today && state.current == i) tint { line.background = round(alpha(it, .2f), 18) }
             line.tag = i
             line.pressable { editLesson(i) }
+            var swipeStart = 0f
+            line.setOnTouchListener { v, event ->
+                when (event.actionMasked) {
+                    android.view.MotionEvent.ACTION_DOWN -> { swipeStart = event.x; false }
+                    android.view.MotionEvent.ACTION_UP -> {
+                        val delta = event.x - swipeStart
+                        if (day == todayIndex && kotlin.math.abs(delta) > dp(64)) {
+                            v.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+                            quickTodayActions(i, cleanSubject, lesson.room)
+                            true
+                        } else false
+                    }
+                    else -> false
+                }
+            }
             line.setOnLongClickListener { v ->
                 val clip = android.content.ClipData.newPlainText("lesson_index", i.toString())
                 v.startDragAndDrop(clip, View.DragShadowBuilder(v), null, 0)
@@ -548,6 +584,7 @@ class MainActivity : Activity() {
         }, { hexDialog { color -> wheel.color = color; seek.progress = (wheel.saturation * 100).toInt(); change(look.copy(accent = color, bySubject = false)) } })
         wheel.color = look.accent
         box.addView(wheel, lp(top = 6))
+        box.addView(bigButton("Из обоев") { applyWallpaperAccent() }, lp(top = 8))
         box.addView(text("Насыщенность", 12f, DIM, regular), lp(top = 4))
         seek.max = 100
         seek.progress = (wheel.saturation * 100).toInt()
@@ -629,6 +666,20 @@ class MainActivity : Activity() {
         })
         data.addView(item("Загрузить копию", "Расписание из файла", value("›")) {
             startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 11)
+        })
+        data.addView(item("Вставить из текста", "Импортировать список уроков", value("›")) { importTextSchedule() })
+        data.addView(toggleItem("Чередовать недели (А / Б)", "Отдельное расписание для каждой недели", AlternateWeeks.enabled(this)) {
+            AlternateWeeks.setEnabled(this, it)
+            saved()
+        })
+        val vacation = VacationDate.get(this)
+        data.addView(item("Дата каникул", vacation?.let { "Начало: ${it.format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy"))}" } ?: "Не задана", value("›")) {
+            val current = vacation ?: LocalDate.now().plusDays(14)
+            DatePickerDialog(this, { _, y, m, d ->
+                VacationDate.set(this, LocalDate.of(y, m + 1, d))
+                ScheduleWidgetProvider.updateAll(this)
+                rebuild()
+            }, current.year, current.monthValue - 1, current.dayOfMonth).show()
         })
         root.addView(data)
 
