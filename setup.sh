@@ -1458,8 +1458,8 @@ class MainActivity : Activity() {
         val styleRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         listOf("Тёмный", "Синее стекло", "Тёплый").forEachIndexed { index, caption ->
             styleRow.addView(btn(caption, WidgetSettings.style(this@MainActivity)==index, true) {
-                WidgetSettings.setStyle(this,index)
-                ScheduleWidgetProvider.updateAll(this)
+                WidgetSettings.setStyle(this@MainActivity,index)
+                ScheduleWidgetProvider.updateAll(this@MainActivity)
                 refreshPreview()
                 toast("Стиль «$caption» применён")
             }, lp(0,WC,1f).apply { if(index<2) marginEnd=dp(6) })
