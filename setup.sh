@@ -296,6 +296,8 @@ cat > app/src/main/res/layout/widget_lesson_row.xml <<'EOF'
  <ImageView android:id="@+id/lesson_icon" android:layout_width="13dp" android:layout_height="13dp" android:layout_marginEnd="3dp" android:src="@drawable/ic_default"/>
  <TextView android:id="@+id/lesson_name" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
   android:text="1. Алгебра" android:textColor="#C9D2E3" android:textSize="9sp" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false"/>
+ <TextView android:id="@+id/lesson_time" android:layout_width="58dp" android:layout_height="wrap_content" android:gravity="end" android:text="08:30–09:15" android:textColor="#8FD8F5" android:textSize="8sp" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false"/>
+ <TextView android:id="@+id/lesson_room" android:layout_width="30dp" android:layout_height="wrap_content" android:gravity="end" android:text="203" android:textColor="#8FD8F5" android:textSize="8sp" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false"/>
 </LinearLayout>
 EOF
 cat > app/src/main/res/layout/widget_schedule_compact.xml <<'EOF'
@@ -1026,7 +1028,11 @@ object WidgetRenderer {
    state.list.take(7).forEachIndexed { i,item ->
     val row=RemoteViews(context.packageName,R.layout.widget_lesson_row)
     row.setImageViewResource(R.id.lesson_icon,item.icon)
-    row.setTextViewText(R.id.lesson_name,"${i+1}. ${SubjectConfig.shortName(item.name)}")
+    row.setTextViewText(R.id.lesson_name,"${item.number}. ${SubjectConfig.shortName(item.name)}")
+    row.setTextViewText(R.id.lesson_time,item.time)
+    row.setTextViewText(R.id.lesson_room,item.room)
+    row.setViewVisibility(R.id.lesson_time,if(item.time.isEmpty())View.GONE else View.VISIBLE)
+    row.setViewVisibility(R.id.lesson_room,if(item.room.isEmpty())View.GONE else View.VISIBLE)
     row.setTextColor(R.id.lesson_name,if(item.active)item.color else if(item.past)Palette.PAST else Palette.TEXT)
     if(item.past)row.setInt(R.id.lesson_name,"setPaintFlags",Paint.STRIKE_THRU_TEXT_FLAG)
     rv.addView(R.id.lessons_container,row)
