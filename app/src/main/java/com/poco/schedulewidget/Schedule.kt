@@ -65,7 +65,9 @@ object Schedule {
     /** day: понедельник = 0, воскресенье = 6. */
     fun lessons(c: Context, day: Int): List<Lesson> {
         if (day !in 0..5) return emptyList()
-        val entries = parseEntries(prefs(c).getString("lessons_$day", null) ?: DEFAULT_LESSONS[day])
+        val week = if (AlternateWeeks.enabled(c)) AlternateWeeks.selected(c) else ""
+        val key = if (week.isNotEmpty()) "lessons_${week}_$day" else "lessons_$day"
+        val entries = parseEntries(prefs(c).getString(key, null) ?: prefs(c).getString("lessons_$day", null) ?: DEFAULT_LESSONS[day])
         val b = bells(c, day)
         extend(b, entries.size)
         return entries.mapIndexed { i, (s, r) -> Lesson(s, r, b[i].start, b[i].end) }
@@ -75,8 +77,10 @@ object Schedule {
 
     fun save(c: Context, day: Int, list: List<Lesson>) {
         val sorted = list.sortedBy { it.start }
+        val week = if (AlternateWeeks.enabled(c)) AlternateWeeks.selected(c) else ""
+        val key = if (week.isNotEmpty()) "lessons_${week}_$day" else "lessons_$day"
         prefs(c).edit()
-            .putString("lessons_$day", sorted.joinToString("\n") {
+            .putString(key, sorted.joinToString("\n") {
                 val s = it.subject.replace("|", " ").replace("\n", " ")
                 if (it.room.isBlank()) s else "$s | ${it.room.replace("\n", " ")}"
             })
@@ -91,7 +95,7 @@ object Schedule {
         e.apply()
     }
 
-    private fun keys() = listOf("bells") + (0..5).flatMap { listOf("lessons_$it", "bells_day_$it") }
+    private fun keys() = listOf("bells") + (0..5).flatMap { listOf("lessons_$it", "bells_day_$it", "lessons_A_$it", "lessons_B_$it") }
 
     fun export(c: Context): String {
         val o = JSONObject()
