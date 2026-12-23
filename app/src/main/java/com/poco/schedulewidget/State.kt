@@ -1,0 +1,46 @@
+package com.poco.schedulewidget
+
+enum class Phase { LESSON, BREAK, BEFORE, NIGHT, DONE, DAYOFF, EMPTY }
+
+/**
+ * @param day     день, чьи уроки показаны (0 = понедельник)
+ * @param current номер показанного урока в списке (с нуля)
+ * @param left    секунд до конца урока / начала; null — таймер не нужен
+ */
+data class State(
+    val phase: Phase, val day: Int, val lessons: List<Lesson>,
+    val current: Int, val left: Long?, val tomorrow: Boolean = false
+) {
+    val main: Lesson? get() = lessons.getOrNull(current)
+    /** Показаны уроки не сегодняшнего дня. */
+    val otherDay: Boolean get() = phase == Phase.DONE || phase == Phase.DAYOFF
+}
+
+object Resolver {
+    /** week — 7 списков уроков, today 0..6, second — секунды от полуночи. */
+    fun resolve(week: List<List<Lesson>>, today: Int, second: Int): State {
+        val list = week[today]
+        val minute = second / 60
+        list.forEachIndexed { i, l ->
+            if (minute >= l.start && minute < l.end) {
+                return State(Phase.LESSON, today, list, i, l.end * 60L - second)
+            }
+            if (minute < l.start) {
+                val phase = when {
+                    i > 0 -> Phase.BREAK
+                    minute < 5 * 60 -> Phase.NIGHT
+                    else -> Phase.BEFORE
+                }
+                return State(phase, today, list, i, l.start * 60L - second)
+            }
+        }
+        for (step in 1..7) {
+            val d = (today + step) % 7
+            if (week[d].isNotEmpty()) {
+                val phase = if (list.isEmpty()) Phase.DAYOFF else Phase.DONE
+                return State(phase, d, week[d], 0, null, step == 1)
+            }
+        }
+        return State(Phase.EMPTY, today, emptyList(), 0, null)
+    }
+}

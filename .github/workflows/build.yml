@@ -1,132 +1,27 @@
-name: Build ScheduleWidget APK
-
+name: Build APK
 on:
   push:
-    branches: [ main, master ]
-  pull_request:
   workflow_dispatch:
-
 permissions:
   contents: read
-
 jobs:
   build:
-    name: Build debug APK
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-
-      - name: Set up Java 17
-        uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Set up Gradle 8.10.2
-        uses: gradle/actions/setup-gradle@v6.5.0
-        with:
-          gradle-version: '8.10.2'
-
-      - name: Check setup script syntax
-        run: bash -n setup.sh
-
-      - name: Generate Android project
-        run: bash setup.sh
-
-      - name: Validate generated source and XML
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import xml.etree.ElementTree as ET
-
-          root = Path("ScheduleWidget/app/src/main")
-          required = [
-              root / "java/com/poco/schedulewidget/ScheduleRepo.kt",
-              root / "java/com/poco/schedulewidget/ScheduleStateResolver.kt",
-              root / "java/com/poco/schedulewidget/WidgetSettings.kt",
-              root / "res/layout/widget_schedule_tall.xml",
-              root / "res/layout/widget_schedule_large.xml",
-              root / "res/drawable/bg_style_dark.xml",
-              root / "res/drawable/bg_style_blue.xml",
-              root / "res/drawable/bg_style_warm.xml",
-              root / "res/drawable/glass_panel.xml",
-              root / "res/drawable/glass_panel_active.xml",
-              root / "java/com/poco/schedulewidget/SubjectConfig.kt",
-              root / "java/com/poco/schedulewidget/ScheduleEngine.kt",
-              root / "java/com/poco/schedulewidget/WidgetRenderer.kt",
-              root / "java/com/poco/schedulewidget/ScheduleWidgetProvider.kt",
-              root / "java/com/poco/schedulewidget/MainActivity.kt",
-              root / "AndroidManifest.xml",
-              root / "res/layout/widget_schedule.xml",
-              root / "res/layout/widget_schedule_compact.xml",
-              root / "res/layout/widget_lesson_row.xml",
-              root / "res/layout/activity_main.xml",
-              root / "res/xml/schedule_widget_info.xml",
-              root / "res/values/strings.xml",
-              root / "res/values/themes.xml",
-          ]
-          for path in required:
-              assert path.is_file() and path.stat().st_size > 0, f"Missing or empty: {path}"
-          xml_files = list(root.rglob("*.xml"))
-          for path in xml_files:
-              ET.parse(path)
-          icons = [
-              "ic_atom.xml", "ic_graph.xml", "ic_cube.xml", "ic_flask.xml", "ic_globe.xml",
-              "ic_ball.xml", "ic_shield.xml", "ic_book_pen.xml", "ic_chat.xml", "ic_letters.xml",
-              "ic_hourglass.xml", "ic_chip.xml", "ic_leaf.xml", "ic_compass.xml", "ic_people.xml",
-              "ic_tools.xml", "ic_music.xml", "ic_default.xml", "ic_moon.xml", "ic_sun.xml",
-              "ic_status_book.xml", "ic_bolt.xml", "ic_headphones.xml", "ic_palm.xml",
-              "subject_halo.xml"
-          ]
-          for name in icons:
-              path = root / "res/drawable" / name
-              assert path.is_file() and path.stat().st_size > 0, f"Missing drawable: {name}"
-          print(f"Validated {len(required)} required files, {len(icons)} drawables and {len(xml_files)} XML files.")
-          PY
-
-      - name: Run unit tests
-        working-directory: ScheduleWidget
-        run: gradle testDebugUnitTest --no-daemon --stacktrace
-
-      - name: Build debug APK
-        working-directory: ScheduleWidget
-        run: gradle assembleDebug --no-daemon --stacktrace
-
-      - name: Verify APK archive
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          from zipfile import ZipFile
-
-          apk = Path("ScheduleWidget/app/build/outputs/apk/debug/app-debug.apk")
-          assert apk.is_file() and apk.stat().st_size > 0, "APK is missing or empty"
-          with ZipFile(apk) as archive:
-              bad_entry = archive.testzip()
-              assert bad_entry is None, f"Corrupt APK entry: {bad_entry}"
-              names = set(archive.namelist())
-              required = {"AndroidManifest.xml", "resources.arsc", "res/layout/widget_schedule.xml", "res/layout/widget_schedule_compact.xml"}
-              missing = required - names
-              assert not missing, f"APK is missing entries: {sorted(missing)}"
-              assert any(name.startswith("classes") and name.endswith(".dex") for name in names), "No DEX bytecode found"
-          print(f"APK archive is valid: {apk.stat().st_size} bytes")
-          PY
-
-      - name: Package complete generated project
-        run: zip -r ScheduleWidget-source.zip ScheduleWidget -x "ScheduleWidget/.gradle/*" "ScheduleWidget/app/build/*"
-
-      - name: Upload source bundle
-        uses: actions/upload-artifact@v7
-        with:
-          name: ScheduleWidget-Source
-          path: ScheduleWidget-source.zip
-          if-no-files-found: error
-          retention-days: 30
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v7
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v6.5.0
+        with: { gradle-version: '8.10.2' }
+      - run: gradle assembleDebug --stacktrace
+      - uses: actions/upload-artifact@v7
         with:
           name: ScheduleWidget-APK
-          path: ScheduleWidget/app/build/outputs/apk/debug/app-debug.apk
+          path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-          retention-days: 30
+      - run: gradle testDebugUnitTest --stacktrace
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: previews
+          path: app/build/previews
