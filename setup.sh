@@ -693,12 +693,21 @@ object ScheduleRepo {
         prefs(c).edit().putInt(KEY_OVERRIDE, v).apply()
     }
 
-    /** Каждый урок с новой строки; ведущая нумерация «1. » при вводе отбрасывается. */
-    fun parseLessons(raw: String): List<String> = raw.lines()
+    data class LessonEntry(val subject: String, val room: String = "")
+
+    /** Формат строки: Предмет или Предмет | кабинет. Старые строки полностью совместимы. */
+    fun parseLessonEntries(raw: String): List<LessonEntry> = raw.lines()
         .map { it.trim().replace(Regex("^\\d+[.)]\\s*"), "") }
         .filter { it.isNotEmpty() }
+        .map { line ->
+            val parts = line.split("|", limit = 2)
+            LessonEntry(parts[0].trim(), parts.getOrNull(1)?.trim().orEmpty())
+        }
+        .filter { it.subject.isNotBlank() }
 
+    fun parseLessons(raw: String): List<String> = parseLessonEntries(raw).map { it.subject }
     fun lessons(c: Context, day: Int): List<String> = parseLessons(lessonsRaw(c, day))
+    fun lessonEntries(c: Context, day: Int): List<LessonEntry> = parseLessonEntries(lessonsRaw(c, day))
 
     /** «08:30-09:15», допускаются точки вместо двоеточий и тире –— вместо дефиса. */
     fun parseBells(raw: String): List<Bell> {
@@ -806,7 +815,8 @@ object Palette {
  val TEXT=0xFFC9D2E3.toInt(); val GRAY=0xFF8B93A7.toInt(); val PAST=0xFF5A6376.toInt()
 }
 enum class RingMode { PROGRESS,DONE,PLAN,EMPTY }
-data class LessonRow(val name:String,val icon:Int,val color:Int,val past:Boolean,val active:Boolean)
+data class LessonRow(val name:String,val icon:Int,val color:Int,val past:Boolean,val active:Boolean,
+ val number:Int=1,val time:String="",val room:String="")
 data class WidgetState(
  val dayIndex:Int,val dayLabel:String,val isAuto:Boolean,val isToday:Boolean,
  val status:String,val statusIcon:Int,val mainIcon:Int,val mainColor:Int,val main:String,
@@ -815,94 +825,118 @@ data class WidgetState(
 )
 
 object ScheduleEngine {
- fun compute(context:Context,now:LocalTime=LocalTime.now(),date:LocalDate=LocalDate.now()):WidgetState {
-  val auto=ScheduleRepo.isAuto(context); val minute=now.hour*60+now.minute
-  val night=minute>=1380 || minute<300
-  fun idx(d:LocalDate)=(d.dayOfWeek.value-1).coerceIn(0,5)
-  fun rows(xs:List<String>,active:Int=-1,past:Int=0)=xs.take(7).mapIndexed { i,n ->
-   val c=SubjectConfig.find(n); LessonRow(n,c.icon,c.color,i<past,i==active)
-  }
-  fun make(status:String,statusIcon:Int,target:LocalDate,main:String,ring:RingMode=RingMode.PLAN,
-   progress:Float=1f,center:String="",sub:String="",time:String="—",next:String="",
-   list:List<LessonRow> = rows(ScheduleRepo.lessons(context,idx(target))),todayFlag:Boolean=false):WidgetState {
-   val d=idx(target); val c=SubjectConfig.find(main)
-   return WidgetState(d,ScheduleRepo.DAY_SHORT[d],auto,todayFlag,status,statusIcon,c.icon,c.color,main,ring,progress,center,sub,time,next,list)
-  }
-  fun nextTarget()=SubjectConfig.nextSchoolDate(date.plusDays(1))
-  fun nightTarget()=if(minute<300) SubjectConfig.nextSchoolDate(date) else nextTarget()
-  fun first(target:LocalDate):Pair<String,String> {
-   val d=idx(target); return (ScheduleRepo.bells(context).firstOrNull()?.startText?:"—") to (ScheduleRepo.lessons(context,d).firstOrNull()?:"Уроков нет")
-  }
-
-  if(!auto) {
-   val d=ScheduleRepo.displayedDay(context); val target=date.with(java.time.DayOfWeek.of(d+1))
-   val ls=ScheduleRepo.lessons(context,d); val bells=ScheduleRepo.bells(context)
-   val last=bells.getOrNull((ls.size-1).coerceAtLeast(0))
-   return make("ПЛАН УРОКОВ",R.drawable.ic_status_book,target,ls.firstOrNull()?:"Уроков нет",
-    if(ls.isEmpty())RingMode.EMPTY else RingMode.PLAN,1f,ls.size.toString(),"ур.",
-    if(ls.isNotEmpty()&&bells.isNotEmpty()) "${bells.first().startText} – ${last?.endText?:bells.first().endText}" else "Нет звонков",
-    "Всего уроков: ${ls.size}",rows(ls))
-  }
-
-  // Приоритет 1: воскресенье и каникулы. Суббота остаётся учебным днём.
-  val holiday=SubjectConfig.isHoliday(date)
-  if(date.dayOfWeek.value==7||holiday) {
-   val target=nextTarget(); val ls=ScheduleRepo.lessons(context,idx(target)); val inf=first(target)
-   return make(if(holiday)"КАНИКУЛЫ" else "ВЫХОДНОЙ",R.drawable.ic_palm,target,ls.firstOrNull()?:"Уроков нет",
-    center=ls.size.toString(),sub="ур.",time=inf.first,next="Урок 1 · ${inf.second}",list=rows(ls))
-  }
-
-  val today=idx(date); val lessons=ScheduleRepo.lessons(context,today)
-  val pairs=lessons.zip(ScheduleRepo.bells(context).take(lessons.size))
-
-  // Приоритеты 2–3: урок и перемена.
-  pairs.forEachIndexed { i,p ->
-   val (name,b)=p
-   if(minute>=b.start&&minute<b.end) {
-    val left=ceil(b.end-(minute+now.second/60f)).toInt().coerceAtLeast(0); val following=pairs.getOrNull(i+1)
-    val time=following?.let { "${it.second.startText} – ${it.second.endText}" }?:b.endText
-    val label=following?.let { "Урок ${i+1} · Далее · ${it.first}" }?:"Урок ${i+1} · $name"
-    return make("ИДЁТ УРОК",R.drawable.ic_status_book,date,name,RingMode.PROGRESS,
-     ((minute-b.start)/(b.end-b.start).toFloat()).coerceIn(0f,1f),left.toString(),"мин",time,label,rows(lessons,i,i),true)
+  fun compute(context:Context,now:LocalTime=LocalTime.now(),date:LocalDate=LocalDate.now()):WidgetState {
+   val auto=ScheduleRepo.isAuto(context)
+   fun dayIndex(d:LocalDate)=if(d.dayOfWeek.value==7) 0 else d.dayOfWeek.value-1
+   fun rows(day:Int,active:Int=-1,past:Int=0):List<LessonRow> {
+    val entries=ScheduleRepo.lessonEntries(context,day)
+    val bells=ScheduleRepo.bells(context)
+    return entries.mapIndexed { i,e ->
+     val style=SubjectConfig.find(e.subject)
+     val bell=bells.getOrNull(i)
+     LessonRow(e.subject,style.icon,style.color,i<past,i==active,i+1,
+      if(bell!=null) "\${bell.startText}–\${bell.endText}" else "",e.room)
+    }
    }
-   val following=pairs.getOrNull(i+1)
-   if(following!=null&&minute>=b.end&&minute<following.second.start) {
-    val left=ceil(following.second.start-(minute+now.second/60f)).toInt().coerceAtLeast(0)
-    return make("ПЕРЕМЕНА",R.drawable.ic_bolt,date,following.first,RingMode.PROGRESS,
-     ((minute-b.end)/(following.second.start-b.end).toFloat()).coerceIn(0f,1f),left.toString(),"мин",
-     "${following.second.startText} – ${following.second.endText}","Урок ${i+2} · ${following.first}",rows(lessons,i+1,i+1),true)
+   fun targetNext(from:LocalDate):LocalDate? =
+    ScheduleStateResolver.nextSchoolDate(from,
+     hasLessons={d->d.dayOfWeek.value!=7 && ScheduleRepo.lessons(context,dayIndex(d)).isNotEmpty()},
+     isHoliday={d->SubjectConfig.isHoliday(d)})
+   fun make(status:String,statusIcon:Int,target:LocalDate,main:String,ring:RingMode=RingMode.PLAN,
+    progress:Float=0f,center:String="",sub:String="",time:String="—",next:String="",
+    list:List<LessonRow> = rows(dayIndex(target)),todayFlag:Boolean=false):WidgetState {
+    val d=dayIndex(target); val c=SubjectConfig.find(main)
+    return WidgetState(d,ScheduleRepo.DAY_SHORT[d],auto,todayFlag,status,statusIcon,c.icon,c.color,main,
+     ring,progress,center,sub,time,next,list)
+   }
+   if(!auto) {
+    val d=ScheduleRepo.displayedDay(context); val target=date.with(java.time.DayOfWeek.of(d+1))
+    val ls=ScheduleRepo.lessons(context,d); val bells=ScheduleRepo.bells(context)
+    val last=bells.getOrNull((ls.size-1).coerceAtLeast(0))
+    return make(if(ls.isEmpty())"НЕТ РАСПИСАНИЯ" else "ПЛАН УРОКОВ",R.drawable.ic_status_book,target,
+     ls.firstOrNull()?: "Заполнить расписание",
+     if(ls.isEmpty())RingMode.EMPTY else RingMode.PLAN,1f,ls.size.toString(),"ур.",
+     if(ls.isNotEmpty()&&bells.isNotEmpty())"\${bells.first().startText} – \${last?.endText?:bells.first().endText}" else "Нет звонков",
+     "Выбранный день",rows(d),false)
+   }
+
+   val today=dayIndex(date)
+   val holiday=SubjectConfig.isHoliday(date)
+   val isSunday=date.dayOfWeek.value==7
+   if(isSunday||holiday) {
+    val target=targetNext(date)
+    if(target==null) return make("ВЫХОДНОЙ",R.drawable.ic_palm,date,"Нет ближайших уроков",RingMode.EMPTY)
+    val d=dayIndex(target); val first=ScheduleRepo.lessonEntries(context,d).firstOrNull()
+    val bell=ScheduleRepo.bells(context).firstOrNull()
+    return make(if(holiday)"КАНИКУЛЫ" else "ВЫХОДНОЙ",R.drawable.ic_palm,target,
+     first?.subject?:"Нет расписания",RingMode.DONE,time=bell?.startText?:"—",
+     next="Следующий учебный день · \${ScheduleRepo.DAY_FULL[d]}",list=rows(d))
+   }
+
+   val entries=ScheduleRepo.lessonEntries(context,today)
+   val bells=ScheduleRepo.bells(context)
+   val timed=entries.mapIndexedNotNull { i,e ->
+    val b=bells.getOrNull(i) ?: return@mapIndexedNotNull null
+    TimedLesson(i+1,e.subject,b.start,b.end,e.room)
+   }
+   if(entries.isEmpty()) {
+    val target=targetNext(date)
+    return make("НЕТ РАСПИСАНИЯ",R.drawable.ic_default,target?:date,"Заполнить расписание",
+     RingMode.EMPTY,time="—",next="Откройте настройки и добавьте уроки",list=emptyList(),todayFlag=true)
+   }
+
+   val resolved=ScheduleStateResolver.resolve(date.atTime(now),timed)
+   val allRows=rows(today)
+   fun countdown(seconds:Long?):String {
+    if(seconds==null)return ""
+    val mins=((seconds+59)/60).toInt()
+    return if(mins>=60) "\${mins/60}ч \${mins%60}м" else "\$mins мин"
+   }
+   when(resolved.phase) {
+    SchedulePhase.BEFORE -> {
+     val first=entries.first()
+     val firstBell=bells.firstOrNull()
+     val night=resolved.isNight
+     return make(if(night)"НОЧЬ" else "СКОРО УРОКИ",
+      if(night)R.drawable.ic_moon else R.drawable.ic_sun,date,first.subject,
+      RingMode.PROGRESS,0f,countdown(resolved.secondsToBoundary),"до первого урока",
+      firstBell?.startText?:"—","Первый урок · \${first.subject}",allRows,todayFlag=true)
+    }
+    SchedulePhase.LESSON -> {
+     val lesson=resolved.mainLesson!!
+     val idx=lesson.number-1
+     val b=bells.getOrNull(idx)
+     return make("СЕЙЧАС УРОК",R.drawable.ic_status_book,date,lesson.subject,
+      RingMode.PROGRESS,resolved.progress,countdown(resolved.secondsToBoundary),"до конца урока",
+      if(b!=null)"\${b.startText} – \${b.endText}" else "—",
+      "Урок \${lesson.number}",rows(today,idx,idx),todayFlag=true)
+    }
+    SchedulePhase.BREAK -> {
+     val lesson=resolved.mainLesson!!
+     val idx=lesson.number-1
+     val b=bells.getOrNull(idx)
+     return make("ПЕРЕМЕНА",R.drawable.ic_bolt,date,lesson.subject,
+      RingMode.PROGRESS,resolved.progress,countdown(resolved.secondsToBoundary),"до звонка",
+      b?.let{"\${it.startText} – \${it.endText}"}?:"—",
+      "Следующий · \${lesson.subject}",rows(today,idx,idx),todayFlag=true)
+    }
+    SchedulePhase.DONE -> {
+     val target=targetNext(date)
+     if(target==null)return make("УРОКИ ЗАКОНЧИЛИСЬ",R.drawable.ic_headphones,date,"Нет следующих уроков",RingMode.DONE)
+     val d=dayIndex(target); val first=ScheduleRepo.lessonEntries(context,d).firstOrNull()
+     val bell=ScheduleRepo.bells(context).firstOrNull()
+     val label=if(target==date.plusDays(1))"ЗАВТРА" else ScheduleRepo.DAY_FULL[d].uppercase()
+     return make("ДАЛЬШЕ: \$label",R.drawable.ic_headphones,target,first?.subject?:"Нет расписания",
+      RingMode.DONE,time=bell?.startText?:"—",next="Первый урок · \${first?.subject?: "не задан"}",
+      list=rows(d))
+    }
+    SchedulePhase.DAYOFF,SchedulePhase.EMPTY -> {
+     val target=targetNext(date)
+     return make("НЕТ РАСПИСАНИЯ",R.drawable.ic_default,target?:date,"Заполнить расписание",
+      RingMode.EMPTY,time="—",next="Добавьте уроки в настройках",list=emptyList(),todayFlag=true)
+    }
    }
   }
-
-  // Приоритет 4: пятница 18:00–22:59. С 23:00 уже ночь.
-  if(date.dayOfWeek.value==5&&minute>=1080&&minute<1380) {
-   val target=nextTarget(); val ls=ScheduleRepo.lessons(context,idx(target)); val inf=first(target)
-   return make("ВЕЧЕР ПЯТНИЦЫ",R.drawable.ic_palm,target,ls.firstOrNull()?:"Уроков нет",
-    RingMode.DONE,time=inf.first,next="Первый · ${inf.second}",list=rows(ls))
-  }
-
-  // Приоритет 5: ночь. После полуночи показываем расписание сегодняшнего учебного дня.
-  if(night) {
-   val target=nightTarget(); val ls=ScheduleRepo.lessons(context,idx(target)); val inf=first(target)
-   return make("НОЧЬ",R.drawable.ic_moon,target,ls.firstOrNull()?:"Уроков нет",
-    center=ls.size.toString(),sub="ур.",time=inf.first,next="Первый · ${inf.second}",list=rows(ls))
-  }
-
-  // Приоритет 6: утро от 05:00 до первого звонка.
-  val firstPair=pairs.firstOrNull()
-  if(minute>=300&&firstPair!=null&&minute<firstPair.second.start) {
-   val left=ceil(firstPair.second.start-(minute+now.second/60f)).toInt().coerceAtLeast(0)
-   return make("УТРО",R.drawable.ic_sun,date,firstPair.first,RingMode.PROGRESS,
-    (1f-left/60f).coerceIn(.03f,1f),left.toString(),"мин",
-    "${firstPair.second.startText} – ${firstPair.second.endText}","Урок 1 · ${firstPair.first}",rows(lessons,0),true)
-  }
-
-  // Приоритет 7: после уроков — следующий учебный день.
-  val target=nextTarget(); val ls=ScheduleRepo.lessons(context,idx(target)); val inf=first(target)
-  return make("ПОСЛЕ УРОКОВ",R.drawable.ic_headphones,target,ls.firstOrNull()?:"Уроков нет",
-   if(lessons.isEmpty())RingMode.EMPTY else RingMode.DONE,time=inf.first,
-   next="Первый · ${inf.second}",list=rows(ls))
- }
 }
 EOF
 
