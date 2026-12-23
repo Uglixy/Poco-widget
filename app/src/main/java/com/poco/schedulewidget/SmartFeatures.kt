@@ -39,15 +39,15 @@ object DayOverrides {
 /** Parses free-form numbered lesson lists. Cabinet is optional. */
 object TextScheduleParser {
     data class Entry(val number: Int, val subject: String, val room: String)
-    private val item = Regex("""(?:^|[,;\\n])\\s*(\\d{1,2})\\s*[.)]\\s*([^,;\\n]+?)(?:\\s+(?:каб(?:инет)?\\.?\\s*)?([A-Za-zА-Яа-яЁё0-9/-]+))?\\s*(?=$|[,;\\n])""", RegexOption.IGNORE_CASE)
+    private val item = Regex("""(?:^|[,;\n])\s*(\d{1,2})\s*[.)]\s*([^,;\n]+?)(?:\s+(?:каб(?:инет)?\.?\s*)?([A-Za-zА-Яа-яЁё0-9/-]+))?\s*(?=$|[,;\n])""", RegexOption.IGNORE_CASE)
 
     fun parse(raw: String): List<Entry> {
         val result = mutableListOf<Entry>()
-        item.findAll(raw.replace(Regex("""(?m)^\\s*"""), "")).forEach { m ->
+        item.findAll(raw.replace(Regex("""(?m)^\s*"""), "")).forEach { m ->
             val number = m.groupValues[1].toIntOrNull() ?: return@forEach
             var subject = m.groupValues[2].trim().trimEnd(',', '.', ':')
             val room = m.groupValues[3].trim()
-            subject = subject.replace(Regex("""\\s+каб(?:инет)?\\.?$""", RegexOption.IGNORE_CASE), "").trim()
+            subject = subject.replace(Regex("""\s+каб(?:инет)?\.?$""", RegexOption.IGNORE_CASE), "").trim()
             if (number in 1..16 && subject.isNotBlank()) result.add(Entry(number, subject, room))
         }
         return result.distinctBy { it.number }.sortedBy { it.number }
