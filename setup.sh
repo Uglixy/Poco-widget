@@ -293,7 +293,7 @@ cat > app/src/main/res/layout/widget_lesson_row.xml <<'EOF'
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="0dp"
  android:layout_weight="1" android:minHeight="0dp" android:orientation="horizontal" android:gravity="center_vertical">
- <ImageView android:id="@+id/lesson_icon" android:layout_width="12dp" android:layout_height="12dp" android:layout_marginEnd="3dp" android:src="@drawable/ic_default"/>
+ <ImageView android:id="@+id/lesson_icon" android:layout_width="13dp" android:layout_height="13dp" android:layout_marginEnd="3dp" android:src="@drawable/ic_default"/>
  <TextView android:id="@+id/lesson_name" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
   android:text="1. Алгебра" android:textColor="#C9D2E3" android:textSize="9sp" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false"/>
 </LinearLayout>
