@@ -39,24 +39,27 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Java 17 (Temurin)
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
 
       - name: Set up Gradle 8.10.2
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6.5.0
         with:
           gradle-version: '8.10.2'
+
+      - name: Run unit tests
+        run: gradle testDebugUnitTest --no-daemon --stacktrace
 
       - name: Build debug APK
         run: gradle assembleDebug --no-daemon --stacktrace
 
       - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ScheduleWidget-APK
           path: app/build/outputs/apk/debug/app-debug.apk
