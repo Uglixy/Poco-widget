@@ -22,6 +22,7 @@ object Resolver {
         val list = week[today]
         val minute = second / 60
         list.forEachIndexed { i, l ->
+            if (l.subject.startsWith("✕ ")) return@forEachIndexed
             if (minute >= l.start && minute < l.end) {
                 return State(Phase.LESSON, today, list, i, l.end * 60L - second)
             }
