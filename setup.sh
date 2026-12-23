@@ -1122,8 +1122,11 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
         when (intent.action) {
             ACTION_CYCLE -> {
                 val next = (ScheduleRepo.displayedDay(context) + 1) % 6
-                // Докрутили до сегодняшнего дня — возвращаемся в авторежим
-                ScheduleRepo.setOverride(context, if (next == ScheduleRepo.todayIndex()) -1 else next)
+                // В воскресенье автоматический день — понедельник (индекс 0).
+                val today = ScheduleRepo.todayIndex()
+                val automaticDay = if (today == 6) 0 else today
+                // Докрутили до сегодняшнего дня — возвращаемся в авторежим.
+                ScheduleRepo.setOverride(context, if (next == automaticDay) -1 else next)
                 updateAll(context)
             }
             ACTION_RESET -> {
@@ -1875,3 +1878,4 @@ git add .
 git commit -m "ScheduleWidget"
 git remote add origin https://github.com/<ВАШ_АККАУНТ>/ScheduleWidget.git
 git push -u origin main
+EOF
