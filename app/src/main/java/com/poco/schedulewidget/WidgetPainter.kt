@@ -147,11 +147,13 @@ class WidgetPainter(private val context: Context) {
         val slot = space / max(1, fit)
         shown.forEachIndexed { i, lesson ->
             val y = top + slot * i + (slot - 31) / 2
-            val s = Subjects.find(lesson.subject)
-            card(px + 10, y + 1, px + 13, y + 30, 1.5f, s.color)
-            line(s.short, px + 21, y + 8, pr - px - 29, 13f, semi, text)
+            val cancelled = lesson.subject.startsWith("✕ ")
+            val clean = lesson.subject.removePrefix("✕ ").trim()
+            val s = Subjects.find(clean)
+            iconBox(px + 8, y + 7, 17f, clean, accent)
+            line(s.short, px + 31, y + 8, pr - px - 39, 13f, semi, alpha(text, if (cancelled) .36f else 1f))
             line(listOfNotNull(hhmm(lesson.start).takeIf { look.time }, lesson.room.takeIf { look.room && it.isNotBlank() })
-                .joinToString(" · "), px + 21, y + 23, pr - px - 29, 11f, regular, dim)
+                .joinToString(" · "), px + 31, y + 23, pr - px - 39, 11f, regular, dim)
         }
     }
 
