@@ -1753,6 +1753,212 @@ class MainActivity : Activity() {
 }
 EOF
 
+
+# ---------------------------------------------------------------------------
+# 10a. Новая чистая модель состояний (без Android-зависимостей)
+# ---------------------------------------------------------------------------
+cat > app/src/main/java/com/poco/schedulewidget/ScheduleStateResolver.kt <<'EOF'
+package com.poco.schedulewidget
+
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+
+data class TimedLesson(
+    val number: Int,
+    val subject: String,
+    val startMinute: Int,
+    val endMinute: Int,
+    val room: String = ""
+) {
+    init {
+        require(number > 0)
+        require(subject.isNotBlank())
+        require(startMinute in 0 until 1440)
+        require(endMinute in 1..1440 && endMinute > startMinute)
+    }
+}
+
+enum class SchedulePhase { LESSON, BREAK, BEFORE, DONE, DAYOFF, EMPTY }
+
+data class ScheduleResolution(
+    val phase: SchedulePhase,
+    val date: LocalDate,
+    val mainLesson: TimedLesson? = null,
+    val nextLesson: TimedLesson? = null,
+    val secondsToBoundary: Long? = null,
+    val progress: Float = 0f,
+    val isNight: Boolean = false
+)
+
+object ScheduleStateResolver {
+    fun resolve(
+        now: LocalDateTime,
+        lessons: List<TimedLesson>,
+        isDayOff: Boolean = false
+    ): ScheduleResolution {
+        val date = now.toLocalDate()
+        val minute = now.hour * 60 + now.minute
+        val second = now.second
+        val night = now.toLocalTime().isBefore(LocalTime.of(5, 0))
+
+        if (isDayOff) return ScheduleResolution(SchedulePhase.DAYOFF, date, isNight = night)
+        val sorted = lessons.sortedBy { it.startMinute }
+        if (sorted.isEmpty()) return ScheduleResolution(SchedulePhase.EMPTY, date, isNight = night)
+
+        val first = sorted.first()
+        if (minute < first.startMinute) {
+            val left = (first.startMinute - minute) * 60L - second
+            return ScheduleResolution(
+                SchedulePhase.BEFORE, date, first, first,
+                left.coerceAtLeast(0), 0f, night
+            )
+        }
+
+        sorted.forEachIndexed { index, lesson ->
+            if (minute >= lesson.startMinute && minute < lesson.endMinute) {
+                val duration = (lesson.endMinute - lesson.startMinute) * 60f
+                val elapsed = (minute - lesson.startMinute) * 60f + second
+                val left = (lesson.endMinute - minute) * 60L - second
+                return ScheduleResolution(
+                    SchedulePhase.LESSON, date, lesson, sorted.getOrNull(index + 1),
+                    left.coerceAtLeast(0), (elapsed / duration).coerceIn(0f, 1f), night
+                )
+            }
+            val next = sorted.getOrNull(index + 1)
+            if (next != null && minute >= lesson.endMinute && minute < next.startMinute) {
+                val duration = (next.startMinute - lesson.endMinute) * 60f
+                val elapsed = (minute - lesson.endMinute) * 60f + second
+                val left = (next.startMinute - minute) * 60L - second
+                return ScheduleResolution(
+                    SchedulePhase.BREAK, date, next, next,
+                    left.coerceAtLeast(0), (elapsed / duration).coerceIn(0f, 1f), night
+                )
+            }
+        }
+
+        val last = sorted.last()
+        return ScheduleResolution(SchedulePhase.DONE, date, last, secondsToBoundary = null, isNight = night)
+    }
+
+    fun nextSchoolDate(
+        from: LocalDate,
+        hasLessons: (LocalDate) -> Boolean,
+        isHoliday: (LocalDate) -> Boolean = { false }
+    ): LocalDate? {
+        for (offset in 1..7) {
+            val candidate = from.plusDays(offset.toLong())
+            if (candidate.dayOfWeek.value != 7 && !isHoliday(candidate) && hasLessons(candidate)) {
+                return candidate
+            }
+        }
+        return null
+    }
+}
+EOF
+
+cat > app/src/test/java/com/poco/schedulewidget/ScheduleStateResolverTest.kt <<'EOF'
+package com.poco.schedulewidget
+
+import org.junit.Assert.*
+import org.junit.Test
+import java.time.LocalDate
+import java.time.LocalDateTime
+
+class ScheduleStateResolverTest {
+    private val day = LocalDate.of(2026, 12, 24)
+    private val lessons = listOf(
+        TimedLesson(1, "Физика", 510, 550, "203"),
+        TimedLesson(2, "Алгебра", 560, 600)
+    )
+
+    @Test fun exactStartIsLesson() {
+        val r = ScheduleStateResolver.resolve(day.atTime(8, 30), lessons)
+        assertEquals(SchedulePhase.LESSON, r.phase)
+        assertEquals("Физика", r.mainLesson?.subject)
+        assertEquals(20L * 60L, r.secondsToBoundary)
+    }
+
+    @Test fun exactEndIsBreak() {
+        val r = ScheduleStateResolver.resolve(day.atTime(9, 10), lessons)
+        assertEquals(SchedulePhase.BREAK, r.phase)
+        assertEquals("Алгебра", r.mainLesson?.subject)
+    }
+
+    @Test fun exactNextStartIsLesson() {
+        val r = ScheduleStateResolver.resolve(day.atTime(9, 20), lessons)
+        assertEquals(SchedulePhase.LESSON, r.phase)
+        assertEquals("Алгебра", r.mainLesson?.subject)
+    }
+
+    @Test fun nightStillShowsBeforeFirstLessonAndCountdown() {
+        val r = ScheduleStateResolver.resolve(day.atTime(2, 20), lessons)
+        assertEquals(SchedulePhase.BEFORE, r.phase)
+        assertTrue(r.isNight)
+        assertEquals(6L * 3600L + 10L * 60L, r.secondsToBoundary)
+    }
+
+    @Test fun emptyDayIsEmpty() {
+        assertEquals(SchedulePhase.EMPTY, ScheduleStateResolver.resolve(day.atTime(10, 0), emptyList()).phase)
+    }
+
+    @Test fun dayOffHasPriorityOverEmpty() {
+        assertEquals(SchedulePhase.DAYOFF, ScheduleStateResolver.resolve(day.atTime(10, 0), emptyList(), true).phase)
+    }
+
+    @Test fun oneLessonTransitionsFromBeforeToDone() {
+        val only = listOf(TimedLesson(1, "Химия", 510, 550))
+        assertEquals(SchedulePhase.BEFORE, ScheduleStateResolver.resolve(day.atTime(8, 29), only).phase)
+        assertEquals(SchedulePhase.LESSON, ScheduleStateResolver.resolve(day.atTime(8, 30), only).phase)
+        assertEquals(SchedulePhase.DONE, ScheduleStateResolver.resolve(day.atTime(9, 10), only).phase)
+    }
+
+    @Test fun nextSchoolDateSkipsSundayAndEmptyDays() {
+        val sunday = LocalDate.of(2026, 12, 27)
+        val next = ScheduleStateResolver.nextSchoolDate(
+            sunday.minusDays(1),
+            hasLessons = { it == sunday.plusDays(1) },
+            isHoliday = { false }
+        )
+        assertEquals(sunday.plusDays(1), next)
+    }
+
+    @Test fun nextSchoolDateSkipsHoliday() {
+        val start = LocalDate.of(2026, 12, 24)
+        val holiday = start.plusDays(1)
+        val next = ScheduleStateResolver.nextSchoolDate(
+            start,
+            hasLessons = { it == holiday || it == start.plusDays(2) },
+            isHoliday = { it == holiday }
+        )
+        assertEquals(start.plusDays(2), next)
+    }
+}
+EOF
+
+# Glass style backgrounds; all use clipped rounded shapes and layered highlights.
+cat > app/src/main/res/drawable/bg_style_dark.xml <<'EOF'
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+ <item><shape android:shape="rectangle"><gradient android:angle="135" android:startColor="#E61E2740" android:endColor="#E6141A28"/><corners android:radius="22dp"/><stroke android:width="1dp" android:color="#33FFFFFF"/></shape></item>
+ <item android:top="1dp" android:left="1dp" android:right="1dp"><shape android:shape="rectangle"><gradient android:angle="90" android:startColor="#2EFFFFFF" android:centerColor="#08FFFFFF" android:endColor="#00FFFFFF"/><corners android:radius="21dp"/></shape></item>
+</layer-list>
+EOF
+cat > app/src/main/res/drawable/bg_style_blue.xml <<'EOF'
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+ <item><shape android:shape="rectangle"><gradient android:angle="135" android:startColor="#E62A3550" android:endColor="#E63D5575"/><corners android:radius="22dp"/><stroke android:width="1dp" android:color="#55FFFFFF"/></shape></item>
+ <item android:top="1dp" android:left="1dp" android:right="1dp"><shape android:shape="rectangle"><gradient android:angle="90" android:startColor="#38FFFFFF" android:centerColor="#0AFFFFFF" android:endColor="#00FFFFFF"/><corners android:radius="21dp"/></shape></item>
+</layer-list>
+EOF
+cat > app/src/main/res/drawable/bg_style_warm.xml <<'EOF'
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+ <item><shape android:shape="rectangle"><gradient android:angle="135" android:startColor="#E6C9923F" android:endColor="#E68F5228"/><corners android:radius="22dp"/><stroke android:width="1dp" android:color="#55FFFFFF"/></shape></item>
+ <item android:top="1dp" android:left="1dp" android:right="1dp"><shape android:shape="rectangle"><gradient android:angle="90" android:startColor="#38FFFFFF" android:centerColor="#0AFFFFFF" android:endColor="#00FFFFFF"/><corners android:radius="21dp"/></shape></item>
+</layer-list>
+EOF
+
 # ---------------------------------------------------------------------------
 # 11. README
 # ---------------------------------------------------------------------------
