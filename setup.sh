@@ -1042,7 +1042,15 @@ object WidgetRenderer {
    rv.setTextViewText(R.id.day,if(state.isAuto)state.dayLabel else state.dayLabel+" ↺")
    rv.setTextColor(R.id.day,if(state.isAuto)Palette.GRAY else Palette.BLUE)
    rv.removeAllViews(R.id.lessons_container)
-   state.list.take(7).forEachIndexed { i,item ->
+   val compactColumn = layout==R.layout.widget_schedule || layout==R.layout.widget_schedule_tall
+   val selectedIndex = state.list.indexOfFirst { it.active }
+   val startIndex = if(selectedIndex>=0) selectedIndex+1 else if(state.list.isNotEmpty()) 1 else 0
+   val visibleRows = if(compactColumn) state.list.drop(startIndex).take(if(layout==R.layout.widget_schedule)3 else 5)
+                     else state.list.take(9)
+   val rowsToRender = if(compactColumn && visibleRows.isEmpty())
+    listOf(LessonRow("Следующих уроков нет",R.drawable.ic_default,Palette.GRAY,false,false))
+    else visibleRows
+   rowsToRender.forEachIndexed { i,item ->
     val row=RemoteViews(context.packageName,R.layout.widget_lesson_row)
     row.setImageViewResource(R.id.lesson_icon,item.icon)
     row.setTextViewText(R.id.lesson_name,"${item.number}. ${SubjectConfig.shortName(item.name)}")
