@@ -397,7 +397,8 @@ cat > app/src/main/res/layout/widget_schedule.xml <<'EOF'
             android:textColor="#C9D2E3"
             android:textSize="11sp"
             android:lineSpacingExtra="1.5dp"
-            android:maxLines="8"            android:ellipsize="end"
+            android:maxLines="8"
+            android:ellipsize="end"
             android:includeFontPadding="false"/>
     </RelativeLayout>
 </LinearLayout>
@@ -796,7 +797,8 @@ object Palette {
     val BLUE = 0xFF3D7BFF.toInt()
     val TRACK = 0xFF1A2440.toInt()
     val WHITE = 0xFFFFFFFF.toInt()
-    val TEXT = 0xFFC9D2E3.toInt()    val GRAY = 0xFF8B93A7.toInt()
+    val TEXT = 0xFFC9D2E3.toInt()
+    val GRAY = 0xFF8B93A7.toInt()
     val PAST = 0xFF5A6376.toInt()
 }
 
@@ -1196,6 +1198,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 }
             }
         }
+
         fun cancelTick(context: Context) {
             val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
             am.cancel(tickIntent(context))
@@ -1594,7 +1597,8 @@ class MainActivity : Activity() {
         )
 
         // Карточка: надёжность на HyperOS
-        val sysCard = card()        sysCard.addView(sectionHeader("НАДЁЖНОСТЬ НА HYPEROS"))
+        val sysCard = card()
+        sysCard.addView(sectionHeader("НАДЁЖНОСТЬ НА HYPEROS"))
         sysCard.addView(
             tv("Чтобы шкала прогресса шла каждую минуту и виджет переживал перезагрузку, проверьте три пункта:", 11.5f, C_DIM).apply {
                 setPadding(0, dp(8), 0, dp(4))
