@@ -12,6 +12,7 @@ ROOT="ScheduleWidget"
 
 mkdir -p "$ROOT/.github/workflows"
 mkdir -p "$ROOT/app/src/main/java/com/poco/schedulewidget"
+mkdir -p "$ROOT/app/src/test/java/com/poco/schedulewidget"
 mkdir -p "$ROOT/app/src/main/res/layout"
 mkdir -p "$ROOT/app/src/main/res/drawable"
 mkdir -p "$ROOT/app/src/main/res/xml"
@@ -140,8 +141,11 @@ android {
     }
 }
 
-// Ноль внешних зависимостей: только framework API.
-// kotlin-stdlib подключается плагином автоматически — сборка в CI быстрая и надёжная.
+dependencies {
+    testImplementation("junit:junit:4.13.2")
+}
+
+// В приложении нет runtime-зависимостей; JUnit используется только для unit-тестов.
 EOF
 
 cat > app/proguard-rules.pro <<'EOF'
@@ -773,6 +777,48 @@ object ScheduleRepo {
             }
         }
         return null
+    }
+}
+EOF
+
+# ---------------------------------------------------------------------------
+# 6a. Unit-тесты парсинга расписания
+# ---------------------------------------------------------------------------
+cat > app/src/test/java/com/poco/schedulewidget/ScheduleRepoTest.kt <<'EOF'
+package com.poco.schedulewidget
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ScheduleRepoTest {
+
+    @Test
+    fun parsesAndSortsBellRanges() {
+        val bells = ScheduleRepo.parseBells("09:25-10:10\\n08:30-09:15")
+        assertEquals(listOf(Bell(510, 555), Bell(565, 610)), bells)
+        assertEquals("08:30", bells.first().startText)
+        assertEquals("10:10", bells.last().endText)
+    }
+
+    @Test
+    fun acceptsDotSeparatorsAndUnicodeDashes() {
+        val bells = ScheduleRepo.parseBells("8.30–9.15\\n09:25—10:10")
+        assertEquals(listOf(Bell(510, 555), Bell(565, 610)), bells)
+    }
+
+    @Test
+    fun rejectsInvalidTimesAndNonPositiveIntervals() {
+        val bells = ScheduleRepo.parseBells(
+            "24:00-24:30\\n08:60-09:15\\n09:00-09:00\\n09:30-09:00\\nnot a bell"
+        )
+        assertTrue(bells.isEmpty())
+    }
+
+    @Test
+    fun parsesLessonsAndRemovesManualNumbering() {
+        val lessons = ScheduleRepo.parseLessons(" 1. Алгебра\\n2) Физика\\n\\n  Литература ")
+        assertEquals(listOf("Алгебра", "Физика", "Литература"), lessons)
     }
 }
 EOF
