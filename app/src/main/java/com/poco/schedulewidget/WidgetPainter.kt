@@ -232,7 +232,7 @@ class WidgetPainter(private val context: Context) {
         Phase.BEFORE -> "СКОРО УРОКИ"
         Phase.NIGHT -> "НОЧЬ"
         Phase.DONE -> dayLabel()
-        Phase.DAYOFF -> "ВОСКРЕСЕНЬЕ · ЧИЛЛ"
+        Phase.DAYOFF -> if (st.day == 6) "ВОСКРЕСЕНЬЕ · ЧИЛЛ" else "ВЫХОДНОЙ"
         Phase.EMPTY -> ""
     }
 
@@ -266,12 +266,12 @@ class WidgetPainter(private val context: Context) {
             Phase.BREAK -> "⚡"
             Phase.NIGHT -> "🌙"
             Phase.BEFORE -> "☀️"
-            Phase.DAYOFF -> "🌴"
+            Phase.DAYOFF -> if (st.day == 6) "🌴" else "☕"
             else -> "☕"
         }
         val gp = textPaint(Typeface.DEFAULT, 12f, text, 0f)
         cv.drawText(glyph, l, cy + 4f, gp)
-        val day = if (st.phase == Phase.DAYOFF) "ВС" else Schedule.DAY_SHORT[st.day]
+        val day = if (st.phase == Phase.DAYOFF && st.day == 6) "ВС" else Schedule.DAY_SHORT[st.day]
         val vacation = VacationDate.days(context)
         val dayText = if (vacation != null) "$day · до каникул: $vacation дн." else day
         lineRight(dayText, r, cy, if (vacation != null) 118f else 30f, if (vacation != null) 9f else 11f, bold, dim)
@@ -319,12 +319,12 @@ class WidgetPainter(private val context: Context) {
         for (i in 0 until n) {
             val w = if (i == st.current) unit * 2 else unit
             val color = when {
-                st.phase == Phase.DAYOFF -> Color.rgb(0xFF,0xD1,0x66)
+                st.phase == Phase.DAYOFF && st.day == 6 -> Color.rgb(0xFF,0xD1,0x66)
                 i == st.current && !st.otherDay -> accent
                 i < st.current && !st.otherDay -> alpha(accent, .45f)
                 else -> alpha(text, if (look.style == Look.LIGHT) .12f else .14f)
             }
-            if (st.phase == Phase.DAYOFF) {
+            if (st.phase == Phase.DAYOFF && st.day == 6) {
                 fill.shader = LinearGradient(x, y, x + w, y + 5,
                     intArrayOf(Color.rgb(0xFF,0xE6,0x9A), Color.rgb(0xFF,0xB8,0x3D)), null, Shader.TileMode.CLAMP)
                 cv.drawRoundRect(RectF(x, y, x + w, y + 5), 2.5f, 2.5f, fill)
