@@ -1018,6 +1018,7 @@ object WidgetRenderer {
   rv.setTextViewText(R.id.next_time,state.nextTime)
   rv.setTextViewText(R.id.next_name,state.nextName)
   rv.setImageViewBitmap(R.id.ring,ringBitmap(context,state))
+  rv.setViewVisibility(R.id.ring,if(state.ringMode==RingMode.PROGRESS)View.VISIBLE else View.GONE)
   if(showList) {
    rv.setTextViewText(R.id.day,if(state.isAuto)state.dayLabel else state.dayLabel+" ↺")
    rv.setTextColor(R.id.day,if(state.isAuto)Palette.GRAY else Palette.BLUE)
@@ -1047,15 +1048,7 @@ object WidgetRenderer {
   val p=Paint(Paint.ANTI_ALIAS_FLAG).apply { style=Paint.Style.STROKE;strokeWidth=stroke;strokeCap=Paint.Cap.ROUND;color=Palette.TRACK }
   c.drawArc(oval,0f,360f,false,p)
   when(state.ringMode) {
-   RingMode.DONE,RingMode.PLAN -> {
-    p.color=Palette.BLUE;c.drawArc(oval,-90f,360f,false,p)
-    if(state.ringMode==RingMode.PLAN)center(c,size,d,state.ringCenter,state.ringSub,Palette.WHITE)
-    else {
-     val path=Path().apply { moveTo(size*.30f,size*.52f);lineTo(size*.44f,size*.65f);lineTo(size*.72f,size*.36f) }
-     val q=Paint(Paint.ANTI_ALIAS_FLAG).apply { style=Paint.Style.STROKE;strokeWidth=3.6f*d;strokeCap=Paint.Cap.ROUND;strokeJoin=Paint.Join.ROUND;color=Palette.WHITE }
-     c.drawPath(path,q)
-    }
-   }
+   RingMode.DONE,RingMode.PLAN -> { }
    RingMode.PROGRESS->{p.color=Palette.BLUE;c.drawArc(oval,-90f,state.ringProgress.coerceIn(0f,1f)*360f,false,p);center(c,size,d,state.ringCenter,state.ringSub,Palette.WHITE)}
    RingMode.EMPTY->center(c,size,d,state.ringCenter,state.ringSub,Palette.GRAY)
   }
@@ -1508,7 +1501,7 @@ class MainActivity : Activity() {
         }
         lessonsCard.addView(lessonsEdit, lp().apply { topMargin = dp(10) })
         lessonsCard.addView(
-            tv("Каждый урок — с новой строки. Номера на виджете проставятся сами.", 11f, C_DIM).apply {
+            tv("Каждый урок — с новой строки. Кабинет можно указать после вертикальной черты: Физика | 203. Номера проставятся сами.", 11f, C_DIM).apply {
                 setPadding(0, dp(8), 0, 0)
             }
         )
