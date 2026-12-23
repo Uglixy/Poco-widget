@@ -1024,7 +1024,10 @@ object WidgetRenderer {
   val layout=layoutOverride ?: if(compact)R.layout.widget_schedule_compact else R.layout.widget_schedule
   val showList=!compact || layout==R.layout.widget_schedule_tall || layout==R.layout.widget_schedule_large
   val rv=RemoteViews(context.packageName,layout)
-  rv.setInt(R.id.root,"setBackgroundResource",WidgetSettings.background(WidgetSettings.style(context)))
+  val style=WidgetSettings.style(context)
+  rv.setInt(R.id.root,"setBackgroundResource",WidgetSettings.background(style))
+  val statusColor=when(style) { WidgetSettings.BLUE_GLASS -> 0xFFB8E5FF.toInt(); WidgetSettings.WARM -> 0xFFFFE9B8.toInt(); else -> 0xFF4FC3F7.toInt() }
+  rv.setTextColor(R.id.status,statusColor)
   rv.setTextViewText(R.id.status,state.status)
   rv.setImageViewResource(R.id.status_icon,state.statusIcon)
   rv.setImageViewResource(R.id.subject_icon,state.mainIcon)
