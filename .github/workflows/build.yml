@@ -51,6 +51,7 @@ jobs:
               root / "res/drawable/bg_style_blue.xml",
               root / "res/drawable/bg_style_warm.xml",
               root / "res/drawable/glass_panel.xml",
+              root / "res/drawable/glass_panel_active.xml",
               root / "java/com/poco/schedulewidget/SubjectConfig.kt",
               root / "java/com/poco/schedulewidget/ScheduleEngine.kt",
               root / "java/com/poco/schedulewidget/WidgetRenderer.kt",
