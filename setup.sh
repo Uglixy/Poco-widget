@@ -451,6 +451,7 @@ write_icon ic_palm "#FF72D7B2" "M22,20 L27,20 L29,44 L23,44 Z M25,20 C12,18 7,12
 
 write_icon ic_book "#FFD7A6FF" "M6,10 Q15,6 24,12 Q33,6 42,10 L42,38 Q32,34 24,41 Q16,34 6,38 Z M24,13 L24,38"
 write_icon ic_cup "#FFFFCB68" "M9,12 L35,12 L33,30 Q32,38 22,38 Q12,38 11,30 Z M35,16 L41,16 Q45,16 43,24 Q42,29 34,29 M16,5 L19,9 M25,4 L27,9"
+write_icon ic_fireworks "#FFFFA86B" "M23,22 L25,4 L28,21 L43,11 L31,25 L46,31 L29,29 L35,45 L25,31 L13,44 L20,28 L3,26 L19,22 L10,7 Z M24,21 L24,29 L30,25 Z"
 cp app/src/main/res/drawable/ic_atom.xml app/src/main/res/drawable/ic_subject_physics.xml
 cp app/src/main/res/drawable/ic_graph.xml app/src/main/res/drawable/ic_subject_algebra.xml
 cp app/src/main/res/drawable/ic_triangle.xml app/src/main/res/drawable/ic_subject_geometry.xml
@@ -956,7 +957,7 @@ object ScheduleEngine {
      val firstBell=bells.firstOrNull()
      val night=resolved.isNight
      return make(if(night)"НОЧЬ" else "СКОРО УРОКИ",
-      if(night)R.drawable.ic_status_moon else R.drawable.ic_status_sun,date,first.subject,
+      if(night) R.drawable.ic_status_moon else if(now.isBefore(LocalTime.of(10,30))) R.drawable.ic_cup else R.drawable.ic_status_sun,date,first.subject,
       RingMode.PROGRESS,0f,countdown(resolved.secondsToBoundary),"до первого урока",
       firstBell?.startText?:"—","Первый урок · ${first.subject}",allRows,todayFlag=true,countdownSeconds=resolved.secondsToBoundary)
     }
@@ -973,18 +974,19 @@ object ScheduleEngine {
      val lesson=resolved.mainLesson!!
      val idx=lesson.number-1
      val b=bells.getOrNull(idx)
-     return make("ПЕРЕМЕНА",R.drawable.ic_status_break,date,lesson.subject,
+     return make("ПЕРЕМЕНА",R.drawable.ic_bolt,date,lesson.subject,
       RingMode.PROGRESS,resolved.progress,countdown(resolved.secondsToBoundary),"до звонка",
       b?.let{"${it.startText} – ${it.endText}"}?:"—",
       "Следующий · ${lesson.subject}",rows(today,idx,idx),todayFlag=true,countdownSeconds=resolved.secondsToBoundary)
     }
     SchedulePhase.DONE -> {
      val target=targetNext(date)
-     if(target==null)return make("УРОКИ ЗАКОНЧИЛИСЬ",R.drawable.ic_headphones,date,"Нет следующих уроков",RingMode.DONE)
+     if(target==null) return make("УРОКИ ЗАКОНЧИЛИСЬ",if(date.dayOfWeek.value==5 && !now.isBefore(LocalTime.of(17,0))) R.drawable.ic_fireworks else R.drawable.ic_headphones,date,"Нет следующих уроков",RingMode.DONE)
      val d=dayIndex(target); val first=ScheduleRepo.lessonEntries(context,d).firstOrNull()
      val bell=ScheduleRepo.bells(context,d).firstOrNull()
      val label=if(target==date.plusDays(1))"ЗАВТРА" else ScheduleRepo.DAY_FULL[d].uppercase()
-     return make("ДАЛЬШЕ: $label",R.drawable.ic_headphones,target,first?.subject?:"Нет расписания",
+     val afterSchoolIcon=if(date.dayOfWeek.value==5 && !now.isBefore(LocalTime.of(17,0))) R.drawable.ic_palm else R.drawable.ic_headphones
+     return make("ДАЛЬШЕ: $label",afterSchoolIcon,target,first?.subject?:"Нет расписания",
       RingMode.DONE,time=bell?.startText?:"—",next="Первый урок · ${first?.subject?: "не задан"}",
       list=rows(d))
     }
@@ -2391,6 +2393,13 @@ Android 12+ выбирает макет через `RemoteViews(Map<SizeF, Remot
 Движок различает урок, перемену, ожидание первого урока, окончание дня, выходной и пустое расписание. Суббота считается учебным днём, воскресенье — выходным. Время берётся из часового пояса устройства.
 Уроки вводятся по одному на строку. Необязательный кабинет: `Физика | 203`.
 Звонки можно задавать отдельно для каждого дня; если дневное значение ещё не сохранено, используется прежний общий график.
+
+## Кастомные предметные и статусные иконки
+Иконки — собственные VectorDrawable в `app/src/main/res/drawable`, а не системные emoji. Словарь предметов находится в `app/src/main/java/com/poco/schedulewidget/SubjectConfig.kt`: у каждого `SubjectStyle` заданы название, варианты написания, drawable и цвет ореола. Добавь новый `SubjectStyle` в список `subjects`, укажи существующий `R.drawable.*` или создай новый drawable с таким именем. Уже настроены атом для физики, график для алгебры, геометрическая фигура, колба, глобус, мяч, щит, перо/книга и дополнительные предметы.
+
+Главная иконка выводится крупно с цветным стеклянным ореолом; в строках расписания используется уменьшенная версия той же картинки. Иконки статуса также векторные: до 10:30 — чашка, позднее утром — солнце, ночью — луна, на перемене — молния, после занятий — наушники, в пятницу после 17:00 — пальма/салют.
+
+**Как заменить картинку вручную:** положи PNG/WebP в `app/src/main/res/drawable/` (имя файла — только строчные латинские буквы, цифры и `_`, например `ic_subject_physics.png`) и замени ссылку на ресурс в `SubjectConfig.kt` на `R.drawable.ic_subject_physics`. Для векторной SVG Android напрямую не использует: экспортируй её в Android VectorDrawable XML либо PNG. Для собственной картинки можно сохранить текущее имя ресурса — тогда менять Kotlin-код не потребуется. Не помещай картинки в `mipmap`.
 
 ## Оформление
 Три стеклянные темы: «Тёмный», «Синее стекло», «Тёплый». Настраиваются прозрачность фона, яркость блика и цвет акцента (готовая палитра, собственный HEX или цвет предмета).
