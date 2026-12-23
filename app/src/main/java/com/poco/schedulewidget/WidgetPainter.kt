@@ -126,7 +126,7 @@ class WidgetPainter(private val context: Context) {
         val inner = w - 32
         val next = st.lessons.drop(st.current + 1)
         val showPanel = look.next
-        val leftW = if (showPanel) (inner - 12) * .58f else inner
+        val leftW = if (showPanel) min(194f, inner - 112f) else inner
         hero(16f, pv, 16 + leftW, h - pv)
         if (!showPanel) return
 

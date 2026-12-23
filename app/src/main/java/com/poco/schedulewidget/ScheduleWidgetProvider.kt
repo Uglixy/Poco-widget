@@ -56,7 +56,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             if (Build.VERSION.SDK_INT >= 31) {
                 @Suppress("DEPRECATION")
                 val sizes = o.getParcelableArrayList<SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES)
-                    .orEmpty().distinct().take(3)
+                    .orEmpty().distinct()
                 if (sizes.size > 1) return RemoteViews(sizes.associateWith { build(c, state, look, it.width, it.height) })
                 sizes.firstOrNull()?.let { return build(c, state, look, it.width, it.height) }
             }
