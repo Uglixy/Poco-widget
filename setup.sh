@@ -904,7 +904,7 @@ object ScheduleEngine {
    fun countdown(seconds:Long?):String {
     if(seconds==null)return ""
     val mins=((seconds+59)/60).toInt()
-    return if(mins>=60) "${mins/60}ч ${mins%60}м" else "\$mins мин"
+    return if(mins>=60) "${mins/60}ч ${mins%60}м" else "$mins мин"
    }
    when(resolved.phase) {
     SchedulePhase.BEFORE -> {
@@ -940,7 +940,7 @@ object ScheduleEngine {
      val d=dayIndex(target); val first=ScheduleRepo.lessonEntries(context,d).firstOrNull()
      val bell=ScheduleRepo.bells(context).firstOrNull()
      val label=if(target==date.plusDays(1))"ЗАВТРА" else ScheduleRepo.DAY_FULL[d].uppercase()
-     return make("ДАЛЬШЕ: \$label",R.drawable.ic_headphones,target,first?.subject?:"Нет расписания",
+     return make("ДАЛЬШЕ: $label",R.drawable.ic_headphones,target,first?.subject?:"Нет расписания",
       RingMode.DONE,time=bell?.startText?:"—",next="Первый урок · ${first?.subject?: "не задан"}",
       list=rows(d))
     }
