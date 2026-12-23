@@ -1057,7 +1057,8 @@ object WidgetRenderer {
   val rv=RemoteViews(context.packageName,layout)
   val style=WidgetSettings.style(context)
   rv.setInt(R.id.root,"setBackgroundResource",WidgetSettings.background(context,style))
-  val statusColor=when(style) { WidgetSettings.BLUE_GLASS -> 0xFFB8E5FF.toInt(); WidgetSettings.WARM -> 0xFFFFE9B8.toInt(); else -> 0xFF4FC3F7.toInt() }
+  val defaultStatusColor=when(style) { WidgetSettings.BLUE_GLASS -> 0xFFB8E5FF.toInt(); WidgetSettings.WARM -> 0xFFFFE9B8.toInt(); else -> 0xFF4FC3F7.toInt() }
+  val statusColor=if(WidgetSettings.accent(context)==WidgetSettings.AUTO_SUBJECT) defaultStatusColor else WidgetSettings.resolvedAccent(context,state.mainColor)
   rv.setTextColor(R.id.status,statusColor)
   rv.setTextViewText(R.id.status,state.status)
   rv.setImageViewResource(R.id.status_icon,state.statusIcon)
@@ -1535,6 +1536,43 @@ class MainActivity : Activity() {
             setPadding(0,dp(8),0,0)
         })
         content.addView(styleCard,lp().apply { topMargin=dp(14) })
+
+        val accentCard=card()
+        accentCard.addView(sectionHeader("ЦВЕТ АКЦЕНТА"))
+        val accentColors=listOf(0xFF4FC3F7.toInt(),0xFF4ADE9A.toInt(),0xFF8C9EFF.toInt(),0xFFFFB866.toInt(),
+            0xFFD7A6FF.toInt(),0xFFFF9E9E.toInt(),0xFF6FD6C8.toInt(),0xFFFFE9B8.toInt())
+        val accentGrid=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL }
+        accentColors.chunked(4).forEach { group ->
+            val line=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL }
+            group.forEach { color ->
+                val dot=tv("●",24f,color,true).apply {
+                    gravity=Gravity.CENTER
+                    setOnClickListener {
+                        WidgetSettings.setAccent(this@MainActivity,color)
+                        ScheduleWidgetProvider.updateAll(this@MainActivity); refreshPreview()
+                    }
+                }
+                line.addView(dot,lp(0,dp(42),1f))
+            }
+            accentGrid.addView(line,lp())
+        }
+        accentCard.addView(accentGrid,lp().apply { topMargin=dp(8) })
+        val accentActions=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL }
+        accentActions.addView(btn("По предмету",false,true) {
+            WidgetSettings.setAccent(this@MainActivity,WidgetSettings.AUTO_SUBJECT)
+            ScheduleWidgetProvider.updateAll(this@MainActivity); refreshPreview()
+        },lp(0,WC,1f).apply { marginEnd=dp(8) })
+        accentActions.addView(btn("Свой цвет HEX",false,true) {
+            val field=EditText(this@MainActivity).apply { setSingleLine(); setText("#4FC3F7"); hint="#RRGGBB" }
+            android.app.AlertDialog.Builder(this@MainActivity).setTitle("Цвет акцента")
+                .setView(field).setPositiveButton("Применить") { _,_ ->
+                    runCatching { WidgetSettings.setAccent(this@MainActivity,Color.parseColor(field.text.toString().trim())) }
+                        .onSuccess { ScheduleWidgetProvider.updateAll(this@MainActivity); refreshPreview() }
+                        .onFailure { toast("Неверный цвет. Пример: #4FC3F7") }
+                }.setNegativeButton("Отмена",null).show()
+        },lp(0,WC,1f))
+        accentCard.addView(accentActions,lp().apply { topMargin=dp(8) })
+        content.addView(accentCard,lp().apply { topMargin=dp(14) })
 
         // Быстрые действия
         content.addView(btn("+  Добавить виджет на рабочий стол", true) { pinWidget() }, lp().apply { topMargin = dp(14) })
@@ -2142,6 +2180,8 @@ object WidgetSettings {
     private const val KEY_STYLE = "widget_style"
     private const val KEY_OPACITY = "glass_opacity"
     private const val KEY_HIGHLIGHT = "glass_highlight"
+    private const val KEY_ACCENT = "widget_accent"
+    const val AUTO_SUBJECT = -1
     const val DARK = 0
     const val BLUE_GLASS = 1
     const val WARM = 2
@@ -2165,6 +2205,13 @@ object WidgetSettings {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit().putInt(KEY_HIGHLIGHT, value.coerceIn(0, 100)).apply()
     }
+    fun accent(context: Context): Int =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY_ACCENT, AUTO_SUBJECT)
+    fun setAccent(context: Context, color: Int) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt(KEY_ACCENT, color).apply()
+    }
+    fun resolvedAccent(context: Context, subjectColor: Int): Int =
+        accent(context).let { if(it==AUTO_SUBJECT) subjectColor else it }
 
     fun background(context: Context, style: Int): Int {
         val styleName = when (style) { BLUE_GLASS -> "blue"; WARM -> "warm"; else -> "dark" }
