@@ -37,7 +37,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             val today = now.dayOfWeek.value - 1
             val week = Schedule.week(c).toMutableList()
             if (today in 0..5) week[today] = DayOverrides.apply(c, now.toLocalDate(), week[today])
-            if (Schedule.prefs(c).getBoolean("focus_tomorrow", false)) {
+            if (today in 0..4 && Schedule.prefs(c).getBoolean("focus_tomorrow", false)) {
                 for (offset in 1..7) {
                     val date = now.toLocalDate().plusDays(offset.toLong())
                     val day = date.dayOfWeek.value - 1
