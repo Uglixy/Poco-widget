@@ -33,8 +33,12 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
         const val ACTION_TICK = "com.poco.schedulewidget.TICK"
         const val ACTION_EVENT = "com.poco.schedulewidget.EVENT"
 
-        fun state(c: Context, now: LocalDateTime = LocalDateTime.now()): State =
-            Resolver.resolve(Schedule.week(c), now.dayOfWeek.value - 1, now.toLocalTime().toSecondOfDay())
+        fun state(c: Context, now: LocalDateTime = LocalDateTime.now()): State {
+            val today = now.dayOfWeek.value - 1
+            val week = Schedule.week(c).toMutableList()
+            if (today in 0..5) week[today] = DayOverrides.apply(c, now.toLocalDate(), week[today])
+            return Resolver.resolve(week, today, now.toLocalTime().toSecondOfDay())
+        }
 
         fun updateAll(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
