@@ -865,7 +865,7 @@ object ScheduleEngine {
      ring,progress,center,sub,time,next,list)
    }
    if(!auto) {
-    val d=ScheduleRepo.displayedDay(context); val target=date.with(java.time.DayOfWeek.of(d+1))
+    val d=ScheduleRepo.displayedDay(context); val target=date.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY)).plusDays(d.toLong())
     val ls=ScheduleRepo.lessons(context,d); val bells=ScheduleRepo.bells(context,d)
     val last=bells.getOrNull((ls.size-1).coerceAtLeast(0))
     return make(if(ls.isEmpty())"НЕТ РАСПИСАНИЯ" else "ПЛАН УРОКОВ",R.drawable.ic_status_book,target,
@@ -939,7 +939,7 @@ object ScheduleEngine {
      val target=targetNext(date)
      if(target==null)return make("УРОКИ ЗАКОНЧИЛИСЬ",R.drawable.ic_headphones,date,"Нет следующих уроков",RingMode.DONE)
      val d=dayIndex(target); val first=ScheduleRepo.lessonEntries(context,d).firstOrNull()
-     val bell=ScheduleRepo.bells(context).firstOrNull()
+     val bell=ScheduleRepo.bells(context,d).firstOrNull()
      val label=if(target==date.plusDays(1))"ЗАВТРА" else ScheduleRepo.DAY_FULL[d].uppercase()
      return make("ДАЛЬШЕ: $label",R.drawable.ic_headphones,target,first?.subject?:"Нет расписания",
       RingMode.DONE,time=bell?.startText?:"—",next="Первый урок · ${first?.subject?: "не задан"}",
