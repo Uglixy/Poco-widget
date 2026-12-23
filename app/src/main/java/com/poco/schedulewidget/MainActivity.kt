@@ -752,6 +752,10 @@ class MainActivity : Activity() {
         widget.addView(toggleItem("Время урока", null, look.time) { change(look.copy(time = it)) })
         widget.addView(toggleItem("Следующие уроки", null, look.next) { change(look.copy(next = it)) })
         widget.addView(toggleItem("Цвет по предмету", "Виджет меняет цвет сам", look.bySubject) { change(look.copy(bySubject = it)) })
+        widget.addView(toggleItem("Фокус на завтра", "Показывать следующий учебный день и сборы", Schedule.prefs(this).getBoolean("focus_tomorrow", false)) {
+            Schedule.prefs(this).edit().putBoolean("focus_tomorrow", it).apply()
+            saved()
+        })
         root.addView(widget)
 
         root.addView(section("РАСПИСАНИЕ"), lp(top = 16))
