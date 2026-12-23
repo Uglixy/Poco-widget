@@ -230,22 +230,18 @@ EOF
 cat > app/src/main/res/xml/schedule_widget_info.xml <<'EOF'
 <?xml version="1.0" encoding="utf-8"?>
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-    android:minWidth="250dp"
-    android:minHeight="110dp"
-    android:targetCellWidth="4"
-    android:targetCellHeight="2"
-    android:updatePeriodMillis="1800000"
-    android:initialLayout="@layout/widget_schedule"
-    android:previewLayout="@layout/widget_schedule"
-    android:previewImage="@drawable/widget_preview"
-    android:resizeMode="horizontal|vertical"
-    android:widgetCategory="home_screen"
-    android:description="@string/widget_description"/>
+ android:minWidth="250dp" android:minHeight="110dp"
+ android:minResizeWidth="110dp" android:minResizeHeight="110dp"
+ android:targetCellWidth="4" android:targetCellHeight="2"
+ android:updatePeriodMillis="1800000"
+ android:initialLayout="@layout/widget_schedule"
+ android:previewLayout="@layout/widget_schedule"
+ android:previewImage="@drawable/widget_preview"
+ android:resizeMode="horizontal|vertical"
+ android:widgetCategory="home_screen"
+ android:description="@string/widget_description"/>
 EOF
 
-# ---------------------------------------------------------------------------
-# 4. Верстка виджета и фоны
-# ---------------------------------------------------------------------------
 cat > app/src/main/res/layout/widget_schedule.xml <<'EOF'
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root"
@@ -369,6 +365,43 @@ cat > app/src/main/res/drawable/ring_placeholder.xml <<'EOF'
         android:fillColor="#00000000"/>
 </vector>
 EOF
+
+# Liquid Glass icons: 48x48 vectors, colored glass body and upper-left specular highlight.
+write_icon() {
+  local name="$1" color="$2" path="$3"
+  cat > "app/src/main/res/drawable/\${name}.xml" <<ICON
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
+ <path android:pathData="$path" android:fillColor="$color" android:strokeColor="#CCFFFFFF" android:strokeWidth="0.9" android:strokeLineJoin="round" android:strokeLineCap="round"/>
+ <path android:pathData="M9,12 C15,5 25,5 32,10 C23,8 16,10 11,17 Z" android:fillColor="#66FFFFFF"/>
+ <path android:pathData="M8,24 C8,15 15,8 24,8" android:strokeColor="#88FFFFFF" android:strokeWidth="1.1" android:fillColor="#00000000" android:strokeLineCap="round"/>
+</vector>
+ICON
+}
+write_icon ic_atom "#FF65C9FF" "M24,21 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0 M5,21 C9,8 39,8 43,21 C39,34 9,34 5,21 Z M10,8 C24,3 40,32 37,39 C23,44 7,15 10,8 Z"
+write_icon ic_graph "#FF829DFF" "M7,40 L7,8 L11,8 L11,36 L42,36 L42,40 Z M13,31 L21,22 L27,27 L38,13 L41,16 L28,32 L21,27 L16,34 Z"
+write_icon ic_cube "#FFB39BFF" "M24,4 L42,14 L42,34 L24,44 L6,34 L6,14 Z M24,9 L11,16 L24,23 L37,16 Z M10,20 L21,26 L21,39 L10,32 Z M27,26 L38,20 L38,32 L27,39 Z"
+write_icon ic_flask "#FF65DDB5" "M17,5 L31,5 L31,10 L28,10 L28,21 L40,37 Q42,42 35,42 L13,42 Q6,42 9,37 L20,21 L20,10 L17,10 Z M18,31 L13,38 L35,38 L30,31 Z"
+write_icon ic_globe "#FF64C8E8" "M24,5 A19,19 0 1,0 24,43 A19,19 0 1,0 24,5 M24,7 C13,16 13,32 24,41 C35,32 35,16 24,7 M6,24 L42,24 M10,15 L38,15 M10,33 L38,33"
+write_icon ic_ball "#FFFFB45C" "M24,5 A19,19 0 1,0 24,43 A19,19 0 1,0 24,5 M24,5 L17,18 L24,25 L37,21 L43,24 M17,18 L6,15 M24,25 L19,42 M24,25 L36,36"
+write_icon ic_shield "#FF65D6A3" "M24,4 L41,10 L39,27 Q36,39 24,44 Q12,39 9,27 L7,10 Z M24,11 L14,15 L16,27 Q18,34 24,38 Q30,34 32,27 L34,15 Z"
+write_icon ic_book_pen "#FFC59AFF" "M6,11 Q16,6 24,12 Q32,6 42,11 L42,38 Q32,33 24,40 Q16,33 6,38 Z M24,13 L24,38 M28,8 L36,4 L43,11 L35,17 L30,13 Z M31,18 L36,23 L23,35 L18,36 L20,30 Z"
+write_icon ic_chat "#FF73B7FF" "M6,8 Q6,5 11,5 L37,5 Q42,5 42,10 L42,28 Q42,33 37,33 L22,33 L11,42 L13,33 L11,33 Q6,33 6,28 Z M13,14 L35,14 L35,18 L13,18 Z M13,22 L31,22 L31,26 L13,26 Z"
+write_icon ic_letters "#FFFF8F9D" "M5,41 L16,8 L23,8 L34,41 L27,41 L24,31 L15,31 L12,41 Z M17,25 L22,25 L20,17 Z M30,12 L43,12 L43,17 L36,17 L36,24 L42,24 L42,29 L36,29 L36,36 L43,36 L43,41 L30,41 Z"
+write_icon ic_hourglass "#FFE6B66C" "M9,5 L39,5 L39,11 Q39,19 29,24 Q39,29 39,37 L39,43 L9,43 L9,37 Q9,29 19,24 Q9,19 9,11 Z M15,11 Q15,17 24,22 Q33,17 33,11 Z M15,37 L33,37 Q33,31 24,26 Q15,31 15,37 Z"
+write_icon ic_chip "#FF75D8E8" "M12,12 L36,12 L36,36 L12,36 Z M19,19 L29,19 L29,29 L19,29 Z M17,4 L17,12 M24,4 L24,12 M31,4 L31,12 M17,36 L17,44 M24,36 L24,44 M31,36 L31,44 M4,17 L12,17 M4,24 L12,24 M4,31 L12,31 M36,17 L44,17 M36,24 L44,24 M36,31 L44,31"
+write_icon ic_leaf "#FF83D68B" "M42,6 C17,6 6,17 7,32 C8,43 21,44 30,35 C38,27 40,16 42,6 Z M11,38 C20,27 29,18 39,10 M20,29 L18,20 M27,23 L36,25"
+write_icon ic_compass "#FF69CDBB" "M24,4 A20,20 0 1,0 24,44 A20,20 0 1,0 24,4 M24,9 L32,24 L24,39 L16,24 Z"
+write_icon ic_people "#FFE3A0D4" "M17,21 A6,6 0 1,0 17,9 A6,6 0 1,0 17,21 M32,22 A5,5 0 1,0 32,12 A5,5 0 1,0 32,22 M4,41 Q4,25 17,25 Q30,25 30,41 Z M27,29 Q40,25 44,41 L33,41 Q33,33 27,29 Z"
+write_icon ic_tools "#FFE7A96B" "M6,36 L23,19 L29,25 L12,42 Z M25,9 Q32,3 38,9 L32,15 L36,19 L42,13 Q45,23 35,26 L28,19 L22,25 L18,21 L24,14 Z"
+write_icon ic_music "#FFB69AFF" "M27,7 L42,4 L42,30 Q42,38 33,39 Q26,39 26,33 Q26,28 37,26 L37,14 L27,16 Z M7,20 L22,17 L22,35 Q22,42 14,42 Q7,42 7,36 Q7,31 17,29 L17,24 L7,26 Z"
+write_icon ic_default "#FF9BAAC5" "M8,8 L40,8 L40,40 L8,40 Z M14,15 L34,15 L34,19 L14,19 Z M14,23 L34,23 L34,27 L14,27 Z M14,31 L29,31 L29,35 L14,35 Z"
+write_icon ic_moon "#FF9DABFF" "M33,5 C17,8 10,26 21,38 C28,46 40,39 43,30 C30,36 19,24 24,13 Q27,7 33,5 Z"
+write_icon ic_sun "#FFFFD36A" "M24,11 A13,13 0 1,0 24,37 A13,13 0 1,0 24,11 M22,3 L26,3 L26,8 L22,8 Z M22,40 L26,40 L26,45 L22,45 Z M3,22 L8,22 L8,26 L3,26 Z M40,22 L45,22 L45,26 L40,26 Z M8,8 L11,5 L15,10 L12,13 Z M36,35 L41,39 L38,42 L34,38 Z"
+write_icon ic_status_book "#FF7DAAFF" "M6,9 Q16,5 24,12 Q32,5 42,9 L42,39 Q32,34 24,41 Q16,34 6,39 Z M24,13 L24,38 M12,16 Q18,13 21,17 L21,20 Q17,17 12,20 Z"
+write_icon ic_bolt "#FFFFCB68" "M29,3 L8,27 L21,27 L17,45 L41,16 L28,16 L33,3 Z"
+write_icon ic_headphones "#FF9DBAFF" "M6,25 A18,18 0 0,1 42,25 L42,38 L34,38 L34,25 A10,10 0 0,0 14,25 L14,38 L6,38 Z M6,29 L15,29 L15,42 L11,42 Q6,42 6,37 Z M33,29 L42,29 L42,37 Q42,42 37,42 L33,42 Z"
+write_icon ic_palm "#FF72D7B2" "M22,20 L27,20 L29,44 L23,44 Z M25,20 C12,18 7,12 8,6 C17,8 22,13 25,18 C24,10 29,4 36,3 C38,12 32,17 27,20 C35,14 42,14 45,19 C39,25 33,24 27,22 C32,28 31,33 27,35 C22,29 22,24 25,20 Z"
 
 cat > app/src/main/res/drawable/widget_preview.xml <<'EOF'
 <?xml version="1.0" encoding="utf-8"?>
@@ -835,54 +868,49 @@ package com.poco.schedulewidget
 
 import java.time.LocalDate
 
-data class SubjectStyle(val name: String, val aliases: List<String>, val icon: Int, val color: Int)
+data class SubjectStyle(val name:String,val aliases:List<String>,val icon:Int,val color:Int)
 
 object SubjectConfig {
-    // Единый каталог: каноническое имя, варианты написания, drawable и цвет.
-    val subjects = listOf(
-        SubjectStyle("Физика", listOf("физика"), R.drawable.ic_atom, 0xFF65C9FF.toInt()),
-        SubjectStyle("Алгебра", listOf("алгебра"), R.drawable.ic_graph, 0xFF829DFF.toInt()),
-        SubjectStyle("Геометрия", listOf("геометрия"), R.drawable.ic_cube, 0xFFB39BFF.toInt()),
-        SubjectStyle("Химия", listOf("химия"), R.drawable.ic_flask, 0xFF65DDB5.toInt()),
-        SubjectStyle("Английский язык", listOf("английский", "англ. язык"), R.drawable.ic_globe, 0xFF64C8E8.toInt()),
-        SubjectStyle("Физкультура", listOf("физкультура", "физическая культура"), R.drawable.ic_ball, 0xFFFFB45C.toInt()),
-        SubjectStyle("ОБЗР", listOf("обзр", "основы безопасности и защиты родины"), R.drawable.ic_shield, 0xFF65D6A3.toInt()),
-        SubjectStyle("Литература", listOf("литература"), R.drawable.ic_book_pen, 0xFFC59AFF.toInt()),
-        SubjectStyle("Разговоры о важном", listOf("разговоры о важном", "ров"), R.drawable.ic_chat, 0xFF73B7FF.toInt()),
-        SubjectStyle("Русский язык", listOf("русский", "русский язык"), R.drawable.ic_letters, 0xFFFF8F9D.toInt()),
-        SubjectStyle("История", listOf("история"), R.drawable.ic_hourglass, 0xFFE6B66C.toInt()),
-        SubjectStyle("Информатика", listOf("информатика"), R.drawable.ic_chip, 0xFF75D8E8.toInt()),
-        SubjectStyle("Биология", listOf("биология"), R.drawable.ic_leaf, 0xFF83D68B.toInt()),
-        SubjectStyle("География", listOf("география"), R.drawable.ic_compass, 0xFF69CDBB.toInt()),
-        SubjectStyle("Обществознание", listOf("обществознание", "общество"), R.drawable.ic_people, 0xFFE3A0D4.toInt()),
-        SubjectStyle("Технология", listOf("технология", "труд"), R.drawable.ic_tools, 0xFFE7A96B.toInt()),
-        SubjectStyle("Музыка", listOf("музыка"), R.drawable.ic_music, 0xFFB69AFF.toInt())
-    )
-    val holidayRanges = listOf(
-        "2026-12-28" to "2027-01-10",
-        "2027-03-22" to "2027-03-28"
-    )
-    private val fallback = SubjectStyle("Предмет", emptyList(), R.drawable.ic_default, 0xFF9BAAC5.toInt())
-    private fun norm(s: String) = s.lowercase().replace("ё","е").replace(Regex("[^а-яa-z0-9]+")," ").trim()
-    fun find(name: String): SubjectStyle {
-        val n = norm(name)
-        return subjects.firstOrNull { norm(it.name) == n || it.aliases.any { a -> norm(a) == n } } ?: fallback
-    }
-    fun isHoliday(d: LocalDate) = holidayRanges.any { (a,b) ->
-        runCatching { !d.isBefore(LocalDate.parse(a)) && !d.isAfter(LocalDate.parse(b)) }.getOrDefault(false)
-    }
-    fun nextSchoolDate(start: LocalDate): LocalDate {
-        var d = start
-        repeat(370) { if (d.dayOfWeek.value != 7 && !isHoliday(d)) return d else d = d.plusDays(1) }
-        return start
-    }
+ val subjects=listOf(
+  SubjectStyle("Физика",listOf("физика"),R.drawable.ic_atom,0xFF65C9FF.toInt()),
+  SubjectStyle("Алгебра",listOf("алгебра"),R.drawable.ic_graph,0xFF829DFF.toInt()),
+  SubjectStyle("Геометрия",listOf("геометрия"),R.drawable.ic_cube,0xFFB39BFF.toInt()),
+  SubjectStyle("Химия",listOf("химия"),R.drawable.ic_flask,0xFF65DDB5.toInt()),
+  SubjectStyle("Английский язык",listOf("английский","англ. язык","английский яз."),R.drawable.ic_globe,0xFF64C8E8.toInt()),
+  SubjectStyle("Физкультура",listOf("физкультура","физическая культура","физ-ра"),R.drawable.ic_ball,0xFFFFB45C.toInt()),
+  SubjectStyle("ОБЗР",listOf("обзр","основы безопасности и защиты родины"),R.drawable.ic_shield,0xFF65D6A3.toInt()),
+  SubjectStyle("Литература",listOf("литература"),R.drawable.ic_book_pen,0xFFC59AFF.toInt()),
+  SubjectStyle("Разговоры о важном",listOf("разговоры о важном","ров"),R.drawable.ic_chat,0xFF73B7FF.toInt()),
+  SubjectStyle("Русский язык",listOf("русский","русский язык","рус. язык"),R.drawable.ic_letters,0xFFFF8F9D.toInt()),
+  SubjectStyle("История",listOf("история"),R.drawable.ic_hourglass,0xFFE6B66C.toInt()),
+  SubjectStyle("Информатика",listOf("информатика"),R.drawable.ic_chip,0xFF75D8E8.toInt()),
+  SubjectStyle("Биология",listOf("биология"),R.drawable.ic_leaf,0xFF83D68B.toInt()),
+  SubjectStyle("География",listOf("география"),R.drawable.ic_compass,0xFF69CDBB.toInt()),
+  SubjectStyle("Обществознание",listOf("обществознание","общество"),R.drawable.ic_people,0xFFE3A0D4.toInt()),
+  SubjectStyle("Технология",listOf("технология","труд"),R.drawable.ic_tools,0xFFE7A96B.toInt()),
+  SubjectStyle("Музыка",listOf("музыка"),R.drawable.ic_music,0xFFB69AFF.toInt())
+ )
+ // ISO-диапазоны: "2026-12-28" to "2027-01-10". Заполни датами своих каникул.
+ val holidayRanges:List<Pair<String,String>> = emptyList()
+ private val fallback=SubjectStyle("Предмет",emptyList(),R.drawable.ic_default,0xFF9BAAC5.toInt())
+ private fun norm(s:String)=s.lowercase().replace("ё","е").replace(Regex("[^а-яa-z0-9]+")," ").trim()
+ fun find(name:String):SubjectStyle { val n=norm(name); return subjects.firstOrNull { norm(it.name)==n || it.aliases.any { a->norm(a)==n } } ?: fallback }
+ fun shortName(name:String):String=when(norm(name)) {
+  "английский язык","английский","английский яз"->"Англ. яз."
+  "разговоры о важном"->"Разг. о важном"
+  "обществознание"->"Обществозн."
+  "физическая культура"->"Физ-ра"
+  "русский язык"->"Рус. язык"
+  "информатика"->"Информ."
+  "география"->"Геогр."
+  "технология"->"Технолог."
+  else->name
+ }
+ fun isHoliday(d:LocalDate)=holidayRanges.any { (a,b)->runCatching { !d.isBefore(LocalDate.parse(a)) && !d.isAfter(LocalDate.parse(b)) }.getOrDefault(false) }
+ fun nextSchoolDate(start:LocalDate):LocalDate { var d=start; repeat(370) { if(d.dayOfWeek.value!=7 && !isHoliday(d)) return d; d=d.plusDays(1) }; return start }
 }
 EOF
 
-
-# ---------------------------------------------------------------------------
-# 8. Kotlin: рендер RemoteViews + кольцо прогресса через Canvas в Bitmap
-# ---------------------------------------------------------------------------
 cat > app/src/main/java/com/poco/schedulewidget/WidgetRenderer.kt <<'EOF'
 package com.poco.schedulewidget
 
