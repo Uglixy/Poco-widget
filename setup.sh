@@ -1269,7 +1269,7 @@ class MainActivity : Activity() {
         for (i in 0..5) edited[i] = ScheduleRepo.lessonsRaw(this, i)
         val t = ScheduleRepo.todayIndex()
         selectedDay = if (t in 0..5) t else 0
-        for (i in 0..5) editedBells[i] = ScheduleRepo.bellsRaw(this,i)
+        for (i in 0..5) editedBells[i] = ScheduleRepo.bellsRaw(this@MainActivity,i)
         bellsDraft = editedBells[selectedDay] ?: ScheduleRepo.bellsRaw(this,selectedDay)
 
         buildUi()
