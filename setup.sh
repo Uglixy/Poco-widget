@@ -849,7 +849,7 @@ object ScheduleEngine {
   if(date.dayOfWeek.value==7||holiday) {
    val target=nextTarget(); val ls=ScheduleRepo.lessons(context,idx(target)); val inf=first(target)
    return make(if(holiday)"КАНИКУЛЫ" else "ВЫХОДНОЙ",R.drawable.ic_palm,target,ls.firstOrNull()?:"Уроков нет",
-    center=ls.size.toString(),sub="ур.",time=inf.first,next="Первый · ${inf.second}",list=rows(ls))
+    center=ls.size.toString(),sub="ур.",time=inf.first,next="Урок 1 · ${inf.second}",list=rows(ls))
   }
 
   val today=idx(date); val lessons=ScheduleRepo.lessons(context,today)
@@ -870,7 +870,7 @@ object ScheduleEngine {
     val left=ceil(following.second.start-(minute+now.second/60f)).toInt().coerceAtLeast(0)
     return make("ПЕРЕМЕНА",R.drawable.ic_bolt,date,following.first,RingMode.PROGRESS,
      ((minute-b.end)/(following.second.start-b.end).toFloat()).coerceIn(0f,1f),left.toString(),"мин",
-     "${following.second.startText} – ${following.second.endText}","Следующий · ${following.first}",rows(lessons,i+1,i+1),true)
+     "${following.second.startText} – ${following.second.endText}","Урок ${i+2} · ${following.first}",rows(lessons,i+1,i+1),true)
    }
   }
 
@@ -894,7 +894,7 @@ object ScheduleEngine {
    val left=ceil(firstPair.second.start-(minute+now.second/60f)).toInt().coerceAtLeast(0)
    return make("УТРО",R.drawable.ic_sun,date,firstPair.first,RingMode.PROGRESS,
     (1f-left/60f).coerceIn(.03f,1f),left.toString(),"мин",
-    "${firstPair.second.startText} – ${firstPair.second.endText}","Первый · ${firstPair.first}",rows(lessons,0),true)
+    "${firstPair.second.startText} – ${firstPair.second.endText}","Урок 1 · ${firstPair.first}",rows(lessons,0),true)
   }
 
   // Приоритет 7: после уроков — следующий учебный день.
@@ -978,7 +978,6 @@ object WidgetRenderer {
   rv.setImageViewResource(R.id.subject_icon,state.mainIcon)
   rv.setImageViewResource(R.id.subject_halo,R.drawable.subject_halo)
   rv.setInt(R.id.subject_halo,"setColorFilter",state.mainColor)
-  rv.setInt(R.id.subject_icon,"setColorFilter",state.mainColor)
   rv.setTextViewText(R.id.current,SubjectConfig.shortName(state.main))
   rv.setTextViewText(R.id.next_time,state.nextTime)
   rv.setTextViewText(R.id.next_name,state.nextName)
@@ -990,7 +989,6 @@ object WidgetRenderer {
    state.list.take(7).forEachIndexed { i,item ->
     val row=RemoteViews(context.packageName,R.layout.widget_lesson_row)
     row.setImageViewResource(R.id.lesson_icon,item.icon)
-    row.setInt(R.id.lesson_icon,"setColorFilter",item.color)
     row.setTextViewText(R.id.lesson_name,"${i+1}. ${SubjectConfig.shortName(item.name)}")
     row.setTextColor(R.id.lesson_name,if(item.active)item.color else if(item.past)Palette.PAST else Palette.TEXT)
     if(item.past)row.setInt(R.id.lesson_name,"setPaintFlags",Paint.STRIKE_THRU_TEXT_FLAG)
