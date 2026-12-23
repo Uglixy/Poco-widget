@@ -249,7 +249,12 @@ class MainActivity : Activity() {
             }
         }
         val mine = tints[building].last()
-        views.forEachIndexed { i, v -> v.pressable { current = i; mine(accent()); onSelect(i) } }
+        views.forEachIndexed { i, v -> v.pressable {
+            v.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+            current = i
+            mine(accent())
+            onSelect(i)
+        } }
     }
 
     private fun item(title: String, sub: String? = null, trailing: View? = null, onClick: () -> Unit) = row().apply {
@@ -295,6 +300,7 @@ class MainActivity : Activity() {
                 tab.addView(image, lp(dp(22), dp(22)).apply { gravity = Gravity.CENTER_HORIZONTAL })
                 tab.addView(name, lp(WC, WC, top = 4).apply { gravity = Gravity.CENTER_HORIZONTAL })
                 tab.setOnClickListener {
+                    tab.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
                     if (pager.page == i) pages[i]!!.smoothScrollTo(0, 0) else pager.go(i)
                 }
                 icons.add(image)
