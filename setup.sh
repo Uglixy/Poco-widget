@@ -970,9 +970,11 @@ import android.widget.RemoteViews
 
 object WidgetRenderer {
  private val FLAGS=PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
- fun build(context:Context,state:WidgetState,compact:Boolean=false):RemoteViews {
-  val layout=if(compact)R.layout.widget_schedule_compact else R.layout.widget_schedule
+ fun build(context:Context,state:WidgetState,compact:Boolean=false,layoutOverride:Int?=null):RemoteViews {
+  val layout=layoutOverride ?: if(compact)R.layout.widget_schedule_compact else R.layout.widget_schedule
+  val showList=!compact || layout==R.layout.widget_schedule_tall || layout==R.layout.widget_schedule_large
   val rv=RemoteViews(context.packageName,layout)
+  rv.setInt(R.id.root,"setBackgroundResource",WidgetSettings.background(WidgetSettings.style(context)))
   rv.setTextViewText(R.id.status,state.status)
   rv.setImageViewResource(R.id.status_icon,state.statusIcon)
   rv.setImageViewResource(R.id.subject_icon,state.mainIcon)
@@ -982,7 +984,7 @@ object WidgetRenderer {
   rv.setTextViewText(R.id.next_time,state.nextTime)
   rv.setTextViewText(R.id.next_name,state.nextName)
   rv.setImageViewBitmap(R.id.ring,ringBitmap(context,state))
-  if(!compact) {
+  if(showList) {
    rv.setTextViewText(R.id.day,if(state.isAuto)state.dayLabel else state.dayLabel+" ↺")
    rv.setTextColor(R.id.day,if(state.isAuto)Palette.GRAY else Palette.BLUE)
    rv.removeAllViews(R.id.lessons_container)
@@ -1081,15 +1083,21 @@ class ScheduleWidgetProvider:AppWidgetProvider() {
     val state=ScheduleEngine.compute(context)
     if(Build.VERSION.SDK_INT>=31) {
      val variants=mapOf(
-      SizeF(249f,119f) to WidgetRenderer.build(context,state,false),
-      SizeF(109f,109f) to WidgetRenderer.build(context,state,true)
+      SizeF(249f,249f) to WidgetRenderer.build(context,state,true,R.layout.widget_schedule_compact),
+      SizeF(249f,250f) to WidgetRenderer.build(context,state,false,R.layout.widget_schedule_tall),
+      SizeF(250f,249f) to WidgetRenderer.build(context,state,false,R.layout.widget_schedule),
+      SizeF(250f,250f) to WidgetRenderer.build(context,state,false,R.layout.widget_schedule_large)
      ).toMutableMap()
      manager.updateAppWidget(id,android.widget.RemoteViews(variants))
     } else {
      val opts=manager.getAppWidgetOptions(id)
      val w=opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
      val h=opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
-     manager.updateAppWidget(id,WidgetRenderer.build(context,state,w<190||h<105))
+     val layout=when { w<250 && h<250 -> R.layout.widget_schedule_compact
+                      w<250 && h>=250 -> R.layout.widget_schedule_tall
+                      w>=250 && h<250 -> R.layout.widget_schedule
+                      else -> R.layout.widget_schedule_large }
+     manager.updateAppWidget(id,WidgetRenderer.build(context,state,layout==R.layout.widget_schedule_compact,layout))
     }
    }
    if(ids.isNotEmpty())scheduleTick(context) else cancelTick(context)
@@ -1378,6 +1386,24 @@ class MainActivity : Activity() {
                 setLineSpacing(dpf(2f), 1f)
             }
         )
+
+        // Оформление виджета: выбор сохраняется локально и сразу применяется.
+        val styleCard = card()
+        styleCard.addView(sectionHeader("СТИЛЬ ВИДЖЕТА"))
+        val styleRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        listOf("Тёмный", "Синее стекло", "Тёплый").forEachIndexed { index, caption ->
+            styleRow.addView(btn(caption, WidgetSettings.style(this)==index, true) {
+                WidgetSettings.setStyle(this,index)
+                ScheduleWidgetProvider.updateAll(this)
+                refreshPreview()
+                toast("Стиль «$caption» применён")
+            }, lp(0,WC,1f).apply { if(index<2) marginEnd=dp(6) })
+        }
+        styleCard.addView(styleRow,lp().apply { topMargin=dp(10) })
+        styleCard.addView(tv("Стиль применяется к фону виджета. Настройка не меняет расписание.",11f,C_DIM).apply {
+            setPadding(0,dp(8),0,0)
+        })
+        content.addView(styleCard,lp().apply { topMargin=dp(14) })
 
         // Быстрые действия
         content.addView(btn("+  Добавить виджет на рабочий стол", true) { pinWidget() }, lp().apply { topMargin = dp(14) })
