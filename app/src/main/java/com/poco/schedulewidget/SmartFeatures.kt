@@ -59,10 +59,10 @@ object AlternateWeeks {
     fun enabled(c: Context) = Schedule.prefs(c).getBoolean("alternate_weeks", false)
     fun setEnabled(c: Context, value: Boolean) { Schedule.prefs(c).edit().putBoolean("alternate_weeks", value).apply() }
     fun current(): String {
-        val date = LocalDate.now()
-        val monday = date.with(java.time.DayOfWeek.MONDAY)
-        val week = monday.get(WeekFields.ISO.weekOfWeekBasedYear())
-        return if (week % 2 == 0) "B" else "A"
+        val monday = LocalDate.now().with(java.time.DayOfWeek.MONDAY)
+        val anchor = LocalDate.of(2026, 1, 5)
+        val weeks = java.time.temporal.ChronoUnit.WEEKS.between(anchor, monday)
+        return if (Math.floorMod(weeks, 2L) == 0L) "A" else "B"
     }
     fun selected(c: Context): String {
         val p = Schedule.prefs(c)
