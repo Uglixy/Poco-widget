@@ -844,7 +844,7 @@ object ScheduleEngine {
    fun dayIndex(d:LocalDate)=if(d.dayOfWeek.value==7) 0 else d.dayOfWeek.value-1
    fun rows(day:Int,active:Int=-1,past:Int=0):List<LessonRow> {
     val entries=ScheduleRepo.lessonEntries(context,day)
-    val bells=ScheduleRepo.bells(context)
+    val bells=ScheduleRepo.bells(context,day)
     return entries.mapIndexed { i,e ->
      val style=SubjectConfig.find(e.subject)
      val bell=bells.getOrNull(i)
@@ -865,7 +865,7 @@ object ScheduleEngine {
    }
    if(!auto) {
     val d=ScheduleRepo.displayedDay(context); val target=date.with(java.time.DayOfWeek.of(d+1))
-    val ls=ScheduleRepo.lessons(context,d); val bells=ScheduleRepo.bells(context)
+    val ls=ScheduleRepo.lessons(context,d); val bells=ScheduleRepo.bells(context,d)
     val last=bells.getOrNull((ls.size-1).coerceAtLeast(0))
     return make(if(ls.isEmpty())"НЕТ РАСПИСАНИЯ" else "ПЛАН УРОКОВ",R.drawable.ic_status_book,target,
      ls.firstOrNull()?: "Заполнить расписание",
@@ -881,14 +881,14 @@ object ScheduleEngine {
     val target=targetNext(date)
     if(target==null) return make("ВЫХОДНОЙ",R.drawable.ic_palm,date,"Нет ближайших уроков",RingMode.EMPTY)
     val d=dayIndex(target); val first=ScheduleRepo.lessonEntries(context,d).firstOrNull()
-    val bell=ScheduleRepo.bells(context).firstOrNull()
+    val bell=ScheduleRepo.bells(context,d).firstOrNull()
     return make(if(holiday)"КАНИКУЛЫ" else "ВЫХОДНОЙ",R.drawable.ic_palm,target,
      first?.subject?:"Нет расписания",RingMode.DONE,time=bell?.startText?:"—",
      next="Следующий учебный день · ${ScheduleRepo.DAY_FULL[d]}",list=rows(d))
    }
 
    val entries=ScheduleRepo.lessonEntries(context,today)
-   val bells=ScheduleRepo.bells(context)
+   val bells=ScheduleRepo.bells(context,today)
    val timed=entries.mapIndexedNotNull { i,e ->
     val b=bells.getOrNull(i) ?: return@mapIndexedNotNull null
     TimedLesson(i+1,e.subject,b.start,b.end,e.room)
