@@ -34,6 +34,10 @@ object Resolver {
                 return State(phase, today, list, i, l.start * 60L - second)
             }
         }
+        if (today == 6 || (today == 5 && list.isNotEmpty())) {
+            val monday = week[0]
+            return State(Phase.DAYOFF, 6, monday, 0, null, true)
+        }
         for (step in 1..7) {
             val d = (today + step) % 7
             if (week[d].isNotEmpty()) {
