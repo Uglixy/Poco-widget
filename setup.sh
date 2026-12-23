@@ -292,7 +292,7 @@ EOF
 cat > app/src/main/res/layout/widget_lesson_row.xml <<'EOF'
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="0dp"
- android:layout_weight="1" android:minHeight="0dp" android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/glass_panel" android:paddingStart="4dp" android:paddingEnd="4dp">
+ android:layout_weight="1" android:minHeight="0dp" android:orientation="horizontal" android:gravity="center_vertical" android:id="@+id/row_root" android:background="@drawable/glass_panel" android:paddingStart="4dp" android:paddingEnd="4dp">
  <ImageView android:id="@+id/lesson_icon" android:layout_width="13dp" android:layout_height="13dp" android:layout_marginEnd="3dp" android:src="@drawable/ic_default"/>
  <TextView android:id="@+id/lesson_name" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
   android:text="1. Алгебра" android:textColor="#C9D2E3" android:textSize="9sp" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false"/>
@@ -1050,6 +1050,8 @@ object WidgetRenderer {
     row.setTextViewText(R.id.lesson_room,item.room)
     row.setViewVisibility(R.id.lesson_time,if(item.time.isEmpty())View.GONE else View.VISIBLE)
     row.setViewVisibility(R.id.lesson_room,if(item.room.isEmpty())View.GONE else View.VISIBLE)
+    if(item.active) row.setInt(R.id.row_root,"setBackgroundResource",R.drawable.glass_panel_active)
+    if(item.past) row.setFloat(R.id.row_root,"setAlpha",0.45f)
     row.setTextColor(R.id.lesson_name,if(item.active)item.color else if(item.past)Palette.PAST else Palette.TEXT)
     if(item.past)row.setInt(R.id.lesson_name,"setPaintFlags",Paint.STRIKE_THRU_TEXT_FLAG)
     rv.addView(R.id.lessons_container,row)
@@ -2243,6 +2245,15 @@ EOF
     done
   done
 done
+
+
+cat > app/src/main/res/drawable/glass_panel_active.xml <<'EOF'
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+ <item><shape android:shape="rectangle"><solid android:color="#386478D8"/><corners android:radius="10dp"/><stroke android:width="1dp" android:color="#66A9C6FF"/></shape></item>
+ <item android:bottom="5dp" android:left="1dp" android:right="1dp"><shape android:shape="rectangle"><gradient android:angle="90" android:startColor="#30FFFFFF" android:endColor="#00FFFFFF"/><corners android:radius="9dp"/></shape></item>
+</layer-list>
+EOF
 
 # ---------------------------------------------------------------------------
 # 11. README
