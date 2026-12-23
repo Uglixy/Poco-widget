@@ -423,6 +423,13 @@ class MainActivity : Activity() {
             list.addView(line)
         }
         root.addView(list, lp(top = 12))
+        for (i in 0 until list.childCount) {
+            val child = list.getChildAt(i)
+            child.alpha = 0f
+            child.translationY = dp(8).toFloat()
+            child.animate().alpha(1f).translationY(0f).setStartDelay(i * 24L).setDuration(240)
+                .setInterpolator(android.view.animation.OvershootInterpolator(0.85f)).start()
+        }
         root.addView(bigButton("+ Добавить урок") { editLesson(-1) }, lp(top = 12))
     }
 
