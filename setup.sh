@@ -274,6 +274,7 @@ cat > app/src/main/res/layout/widget_schedule.xml <<'EOF'
      android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false"/>
     <TextView android:id="@+id/next_name" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp"
      android:text="Далее · Русский язык" android:textColor="#9AA4BB" android:textSize="11sp" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false"/>
+   <Chronometer android:id="@+id/timer" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#4ADE9A" android:textSize="13sp" android:textStyle="bold" android:format="%s"/>
    </LinearLayout>
   </LinearLayout>
  </RelativeLayout>
@@ -331,6 +332,7 @@ cat > app/src/main/res/layout/widget_schedule_compact.xml <<'EOF'
     android:textColor="#FFFFFF" android:textSize="12sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false"/>
    <TextView android:id="@+id/next_name" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Первый урок"
     android:textColor="#9AA4BB" android:textSize="9sp" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false"/>
+   <Chronometer android:id="@+id/timer" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#4ADE9A" android:textSize="12sp" android:textStyle="bold" android:format="%s"/>
   </LinearLayout>
  </LinearLayout>
 </LinearLayout>
@@ -867,7 +869,8 @@ data class WidgetState(
  val dayIndex:Int,val dayLabel:String,val isAuto:Boolean,val isToday:Boolean,
  val status:String,val statusIcon:Int,val mainIcon:Int,val mainColor:Int,val main:String,
  val ringMode:RingMode,val ringProgress:Float,val ringCenter:String,val ringSub:String,
- val nextTime:String,val nextName:String,val list:List<LessonRow>
+ val nextTime:String,val nextName:String,val list:List<LessonRow>,
+ val countdownSeconds:Long?=null
 )
 
 object ScheduleEngine {
@@ -890,10 +893,10 @@ object ScheduleEngine {
      isHoliday={d->SubjectConfig.isHoliday(d)})
    fun make(status:String,statusIcon:Int,target:LocalDate,main:String,ring:RingMode=RingMode.PLAN,
     progress:Float=0f,center:String="",sub:String="",time:String="—",next:String="",
-    list:List<LessonRow> = rows(dayIndex(target)),todayFlag:Boolean=false):WidgetState {
+    list:List<LessonRow> = rows(dayIndex(target)),todayFlag:Boolean=false,countdownSeconds:Long?=null):WidgetState {
     val d=dayIndex(target); val c=SubjectConfig.find(main)
     return WidgetState(d,ScheduleRepo.DAY_SHORT[d],auto,todayFlag,status,statusIcon,c.icon,c.color,main,
-     ring,progress,center,sub,time,next,list)
+     ring,progress,center,sub,time,next,list,countdownSeconds)
    }
    if(!auto) {
     val d=ScheduleRepo.displayedDay(context); val target=date.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY)).plusDays(d.toLong())
@@ -946,7 +949,7 @@ object ScheduleEngine {
      return make(if(night)"НОЧЬ" else "СКОРО УРОКИ",
       if(night)R.drawable.ic_status_moon else R.drawable.ic_status_sun,date,first.subject,
       RingMode.PROGRESS,0f,countdown(resolved.secondsToBoundary),"до первого урока",
-      firstBell?.startText?:"—","Первый урок · ${first.subject}",allRows,todayFlag=true)
+      firstBell?.startText?:"—","Первый урок · ${first.subject}",allRows,todayFlag=true,countdownSeconds=resolved.secondsToBoundary)
     }
     SchedulePhase.LESSON -> {
      val lesson=resolved.mainLesson!!
@@ -955,7 +958,7 @@ object ScheduleEngine {
      return make("СЕЙЧАС УРОК",R.drawable.ic_status_book,date,lesson.subject,
       RingMode.PROGRESS,resolved.progress,countdown(resolved.secondsToBoundary),"до конца урока",
       if(b!=null)"${b.startText} – ${b.endText}" else "—",
-      "Урок ${lesson.number}",rows(today,idx,idx),todayFlag=true)
+      "Урок ${lesson.number}",rows(today,idx,idx),todayFlag=true,countdownSeconds=resolved.secondsToBoundary)
     }
     SchedulePhase.BREAK -> {
      val lesson=resolved.mainLesson!!
@@ -964,7 +967,7 @@ object ScheduleEngine {
      return make("ПЕРЕМЕНА",R.drawable.ic_status_break,date,lesson.subject,
       RingMode.PROGRESS,resolved.progress,countdown(resolved.secondsToBoundary),"до звонка",
       b?.let{"${it.startText} – ${it.endText}"}?:"—",
-      "Следующий · ${lesson.subject}",rows(today,idx,idx),todayFlag=true)
+      "Следующий · ${lesson.subject}",rows(today,idx,idx),todayFlag=true,countdownSeconds=resolved.secondsToBoundary)
     }
     SchedulePhase.DONE -> {
      val target=targetNext(date)
@@ -1046,6 +1049,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.os.SystemClock
 import android.view.View
 import android.widget.RemoteViews
 
@@ -1069,6 +1073,12 @@ object WidgetRenderer {
   rv.setTextViewText(R.id.current,SubjectConfig.shortName(state.main))
   rv.setTextViewText(R.id.next_time,state.nextTime)
   rv.setTextViewText(R.id.next_name,state.nextName)
+  if(state.countdownSeconds!=null) {
+   val base=SystemClock.elapsedRealtime()+state.countdownSeconds.coerceAtLeast(0L)*1000L
+   rv.setChronometer(R.id.timer,base,null,true)
+   rv.setChronometerCountDown(R.id.timer,true)
+   rv.setViewVisibility(R.id.timer,View.VISIBLE)
+  } else rv.setViewVisibility(R.id.timer,View.GONE)
   rv.setImageViewBitmap(R.id.ring,ringBitmap(context,state))
   rv.setViewVisibility(R.id.ring,if(state.ringMode==RingMode.PROGRESS)View.VISIBLE else View.GONE)
   if(showList) {
@@ -2255,6 +2265,7 @@ cat > app/src/main/res/layout/widget_schedule_tall.xml <<'EOF'
    <TextView android:id="@+id/current" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Физика" android:textColor="#FFFFFF" android:textSize="20sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end"/>
    <TextView android:id="@+id/next_time" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="08:30 – 09:15" android:textColor="#C5E7F5" android:textSize="12sp" android:maxLines="1"/>
    <TextView android:id="@+id/next_name" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="До конца · 12 мин" android:textColor="#FFFFFF" android:textSize="11sp" android:maxLines="1"/>
+   <Chronometer android:id="@+id/timer" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#4ADE9A" android:textSize="14sp" android:textStyle="bold" android:format="%s"/>
   </LinearLayout>
   <ImageView android:id="@+id/ring" android:layout_width="36dp" android:layout_height="36dp" android:src="@drawable/ring_placeholder"/>
  </LinearLayout>
@@ -2285,6 +2296,7 @@ cat > app/src/main/res/layout/widget_schedule_large.xml <<'EOF'
   <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="10dp">
    <TextView android:id="@+id/current" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Физика" android:textColor="#FFFFFF" android:textSize="32sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end"/>
    <TextView android:id="@+id/next_name" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="До конца урока" android:textColor="#C9D7E8" android:textSize="12sp" android:maxLines="1"/>
+   <Chronometer android:id="@+id/timer" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#4ADE9A" android:textSize="20sp" android:textStyle="bold" android:format="%s"/>
   </LinearLayout>
   <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="end">
    <TextView android:id="@+id/next_time" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="00:18" android:textColor="#4ADE9A" android:textSize="20sp" android:textStyle="bold"/>
