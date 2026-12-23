@@ -1444,7 +1444,7 @@ class MainActivity : Activity() {
         styleCard.addView(sectionHeader("СТИЛЬ ВИДЖЕТА"))
         val styleRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         listOf("Тёмный", "Синее стекло", "Тёплый").forEachIndexed { index, caption ->
-            styleRow.addView(btn(caption, WidgetSettings.style(this)==index, true) {
+            styleRow.addView(btn(caption, WidgetSettings.style(this@MainActivity)==index, true) {
                 WidgetSettings.setStyle(this,index)
                 ScheduleWidgetProvider.updateAll(this)
                 refreshPreview()
