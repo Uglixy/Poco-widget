@@ -837,7 +837,7 @@ object ScheduleEngine {
      val style=SubjectConfig.find(e.subject)
      val bell=bells.getOrNull(i)
      LessonRow(e.subject,style.icon,style.color,i<past,i==active,i+1,
-      if(bell!=null) "\${bell.startText}–\${bell.endText}" else "",e.room)
+      if(bell!=null) "${bell.startText}–${bell.endText}" else "",e.room)
     }
    }
    fun targetNext(from:LocalDate):LocalDate? =
@@ -858,7 +858,7 @@ object ScheduleEngine {
     return make(if(ls.isEmpty())"НЕТ РАСПИСАНИЯ" else "ПЛАН УРОКОВ",R.drawable.ic_status_book,target,
      ls.firstOrNull()?: "Заполнить расписание",
      if(ls.isEmpty())RingMode.EMPTY else RingMode.PLAN,1f,ls.size.toString(),"ур.",
-     if(ls.isNotEmpty()&&bells.isNotEmpty())"\${bells.first().startText} – \${last?.endText?:bells.first().endText}" else "Нет звонков",
+     if(ls.isNotEmpty()&&bells.isNotEmpty())"${bells.first().startText} – ${last?.endText?:bells.first().endText}" else "Нет звонков",
      "Выбранный день",rows(d),false)
    }
 
@@ -872,7 +872,7 @@ object ScheduleEngine {
     val bell=ScheduleRepo.bells(context).firstOrNull()
     return make(if(holiday)"КАНИКУЛЫ" else "ВЫХОДНОЙ",R.drawable.ic_palm,target,
      first?.subject?:"Нет расписания",RingMode.DONE,time=bell?.startText?:"—",
-     next="Следующий учебный день · \${ScheduleRepo.DAY_FULL[d]}",list=rows(d))
+     next="Следующий учебный день · ${ScheduleRepo.DAY_FULL[d]}",list=rows(d))
    }
 
    val entries=ScheduleRepo.lessonEntries(context,today)
@@ -892,7 +892,7 @@ object ScheduleEngine {
    fun countdown(seconds:Long?):String {
     if(seconds==null)return ""
     val mins=((seconds+59)/60).toInt()
-    return if(mins>=60) "\${mins/60}ч \${mins%60}м" else "\$mins мин"
+    return if(mins>=60) "${mins/60}ч ${mins%60}м" else "\$mins мин"
    }
    when(resolved.phase) {
     SchedulePhase.BEFORE -> {
@@ -902,7 +902,7 @@ object ScheduleEngine {
      return make(if(night)"НОЧЬ" else "СКОРО УРОКИ",
       if(night)R.drawable.ic_moon else R.drawable.ic_sun,date,first.subject,
       RingMode.PROGRESS,0f,countdown(resolved.secondsToBoundary),"до первого урока",
-      firstBell?.startText?:"—","Первый урок · \${first.subject}",allRows,todayFlag=true)
+      firstBell?.startText?:"—","Первый урок · ${first.subject}",allRows,todayFlag=true)
     }
     SchedulePhase.LESSON -> {
      val lesson=resolved.mainLesson!!
@@ -910,8 +910,8 @@ object ScheduleEngine {
      val b=bells.getOrNull(idx)
      return make("СЕЙЧАС УРОК",R.drawable.ic_status_book,date,lesson.subject,
       RingMode.PROGRESS,resolved.progress,countdown(resolved.secondsToBoundary),"до конца урока",
-      if(b!=null)"\${b.startText} – \${b.endText}" else "—",
-      "Урок \${lesson.number}",rows(today,idx,idx),todayFlag=true)
+      if(b!=null)"${b.startText} – ${b.endText}" else "—",
+      "Урок ${lesson.number}",rows(today,idx,idx),todayFlag=true)
     }
     SchedulePhase.BREAK -> {
      val lesson=resolved.mainLesson!!
@@ -919,8 +919,8 @@ object ScheduleEngine {
      val b=bells.getOrNull(idx)
      return make("ПЕРЕМЕНА",R.drawable.ic_bolt,date,lesson.subject,
       RingMode.PROGRESS,resolved.progress,countdown(resolved.secondsToBoundary),"до звонка",
-      b?.let{"\${it.startText} – \${it.endText}"}?:"—",
-      "Следующий · \${lesson.subject}",rows(today,idx,idx),todayFlag=true)
+      b?.let{"${it.startText} – ${it.endText}"}?:"—",
+      "Следующий · ${lesson.subject}",rows(today,idx,idx),todayFlag=true)
     }
     SchedulePhase.DONE -> {
      val target=targetNext(date)
@@ -929,7 +929,7 @@ object ScheduleEngine {
      val bell=ScheduleRepo.bells(context).firstOrNull()
      val label=if(target==date.plusDays(1))"ЗАВТРА" else ScheduleRepo.DAY_FULL[d].uppercase()
      return make("ДАЛЬШЕ: \$label",R.drawable.ic_headphones,target,first?.subject?:"Нет расписания",
-      RingMode.DONE,time=bell?.startText?:"—",next="Первый урок · \${first?.subject?: "не задан"}",
+      RingMode.DONE,time=bell?.startText?:"—",next="Первый урок · ${first?.subject?: "не задан"}",
       list=rows(d))
     }
     SchedulePhase.DAYOFF,SchedulePhase.EMPTY -> {
