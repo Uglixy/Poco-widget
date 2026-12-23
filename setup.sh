@@ -1025,7 +1025,7 @@ object WidgetRenderer {
   val showList=!compact || layout==R.layout.widget_schedule_tall || layout==R.layout.widget_schedule_large
   val rv=RemoteViews(context.packageName,layout)
   val style=WidgetSettings.style(context)
-  rv.setInt(R.id.root,"setBackgroundResource",WidgetSettings.background(style))
+  rv.setInt(R.id.root,"setBackgroundResource",WidgetSettings.background(context,style))
   val statusColor=when(style) { WidgetSettings.BLUE_GLASS -> 0xFFB8E5FF.toInt(); WidgetSettings.WARM -> 0xFFFFE9B8.toInt(); else -> 0xFF4FC3F7.toInt() }
   rv.setTextColor(R.id.status,statusColor)
   rv.setTextViewText(R.id.status,state.status)
@@ -1452,7 +1452,35 @@ class MainActivity : Activity() {
             }, lp(0,WC,1f).apply { if(index<2) marginEnd=dp(6) })
         }
         styleCard.addView(styleRow,lp().apply { topMargin=dp(10) })
-        styleCard.addView(tv("Стиль применяется к фону виджета. Настройка не меняет расписание.",11f,C_DIM).apply {
+        styleCard.addView(tv("Прозрачность стекла",12f,Color.WHITE,true).apply { setPadding(0,dp(14),0,dp(4)) })
+        val opacityBar = android.widget.SeekBar(this).apply {
+            max=100
+            progress=WidgetSettings.opacity(this@MainActivity)
+            setOnSeekBarChangeListener(object:android.widget.SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(bar:android.widget.SeekBar?,value:Int,fromUser:Boolean) {}
+                override fun onStartTrackingTouch(bar:android.widget.SeekBar?) {}
+                override fun onStopTrackingTouch(bar:android.widget.SeekBar?) {
+                    WidgetSettings.setOpacity(this@MainActivity,bar?.progress?:85)
+                    ScheduleWidgetProvider.updateAll(this@MainActivity); refreshPreview()
+                }
+            })
+        }
+        styleCard.addView(opacityBar,lp())
+        styleCard.addView(tv("Яркость блика",12f,Color.WHITE,true).apply { setPadding(0,dp(10),0,dp(4)) })
+        val highlightBar = android.widget.SeekBar(this).apply {
+            max=100
+            progress=WidgetSettings.highlight(this@MainActivity)
+            setOnSeekBarChangeListener(object:android.widget.SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(bar:android.widget.SeekBar?,value:Int,fromUser:Boolean) {}
+                override fun onStartTrackingTouch(bar:android.widget.SeekBar?) {}
+                override fun onStopTrackingTouch(bar:android.widget.SeekBar?) {
+                    WidgetSettings.setHighlight(this@MainActivity,bar?.progress?:70)
+                    ScheduleWidgetProvider.updateAll(this@MainActivity); refreshPreview()
+                }
+            })
+        }
+        styleCard.addView(highlightBar,lp())
+        styleCard.addView(tv("Стиль, прозрачность и блик сохраняются отдельно от расписания.",11f,C_DIM).apply {
             setPadding(0,dp(8),0,0)
         })
         content.addView(styleCard,lp().apply { topMargin=dp(14) })
@@ -2056,22 +2084,43 @@ import android.content.Context
 object WidgetSettings {
     private const val PREFS = "schedule_widget_prefs"
     private const val KEY_STYLE = "widget_style"
+    private const val KEY_OPACITY = "glass_opacity"
+    private const val KEY_HIGHLIGHT = "glass_highlight"
     const val DARK = 0
     const val BLUE_GLASS = 1
     const val WARM = 2
 
     fun style(context: Context): Int =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY_STYLE, DARK).coerceIn(0, 2)
+    fun opacity(context: Context): Int =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY_OPACITY, 85).coerceIn(0, 100)
+    fun highlight(context: Context): Int =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY_HIGHLIGHT, 70).coerceIn(0, 100)
 
     fun setStyle(context: Context, value: Int) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit().putInt(KEY_STYLE, value.coerceIn(0, 2)).apply()
     }
+    fun setOpacity(context: Context, value: Int) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putInt(KEY_OPACITY, value.coerceIn(0, 100)).apply()
+    }
+    fun setHighlight(context: Context, value: Int) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putInt(KEY_HIGHLIGHT, value.coerceIn(0, 100)).apply()
+    }
 
-    fun background(style: Int): Int = when (style) {
-        BLUE_GLASS -> R.drawable.bg_style_blue
-        WARM -> R.drawable.bg_style_warm
-        else -> R.drawable.bg_style_dark
+    fun background(context: Context, style: Int): Int {
+        val styleName = when (style) { BLUE_GLASS -> "blue"; WARM -> "warm"; else -> "dark" }
+        val opacityStep = ((opacity(context) + 12) / 25 * 25).coerceIn(0, 100)
+        val highlightStep = ((highlight(context) + 12) / 25 * 25).coerceIn(0, 100)
+        val name = "bg_style_${styleName}_${opacityStep}_${highlightStep}"
+        return context.resources.getIdentifier(name, "drawable", context.packageName)
+            .takeIf { it != 0 } ?: when (style) {
+                BLUE_GLASS -> R.drawable.bg_style_blue
+                WARM -> R.drawable.bg_style_warm
+                else -> R.drawable.bg_style_dark
+            }
     }
 
     fun label(style: Int): String = when (style) {
@@ -2155,6 +2204,29 @@ cat > app/src/main/res/drawable/glass_panel.xml <<'EOF'
  <item android:bottom="5dp" android:left="1dp" android:right="1dp"><shape android:shape="rectangle"><gradient android:angle="90" android:startColor="#20FFFFFF" android:endColor="#00FFFFFF"/><corners android:radius="9dp"/></shape></item>
 </layer-list>
 EOF
+
+
+# Generate static combinations for adjustable glass material (5x5 per palette).
+for style in dark blue warm; do
+  case "$style" in
+    dark) start="1E2740"; finish="141A28" ;;
+    blue) start="2A3550"; finish="3D5575" ;;
+    warm) start="C9923F"; finish="8F5228" ;;
+  esac
+  for opacity in 0 25 50 75 100; do
+    for highlight in 0 25 50 75 100; do
+      printf -v bg_alpha '%02X' "$((opacity*255/100))"
+      printf -v hi_alpha '%02X' "$((highlight*75/100))"
+      cat > "app/src/main/res/drawable/bg_style_${style}_${opacity}_${highlight}.xml" <<EOF
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+ <item><shape android:shape="rectangle"><gradient android:angle="135" android:startColor="#${bg_alpha}${start}" android:endColor="#${bg_alpha}${finish}"/><corners android:radius="22dp"/><stroke android:width="1dp" android:color="#44FFFFFF"/></shape></item>
+ <item android:top="1dp" android:left="1dp" android:right="1dp"><shape android:shape="rectangle"><gradient android:angle="90" android:startColor="#${hi_alpha}FFFFFF" android:centerColor="#08FFFFFF" android:endColor="#00FFFFFF"/><corners android:radius="21dp"/></shape></item>
+</layer-list>
+EOF
+    done
+  done
+done
 
 # ---------------------------------------------------------------------------
 # 11. README
