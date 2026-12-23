@@ -1081,8 +1081,8 @@ class ScheduleWidgetProvider:AppWidgetProvider() {
     val state=ScheduleEngine.compute(context)
     if(Build.VERSION.SDK_INT>=31) {
      val variants=mapOf(
-      SizeF(250f,120f) to WidgetRenderer.build(context,state,false),
-      SizeF(110f,110f) to WidgetRenderer.build(context,state,true)
+      SizeF(249f,119f) to WidgetRenderer.build(context,state,false),
+      SizeF(109f,109f) to WidgetRenderer.build(context,state,true)
      ).toMutableMap()
      manager.updateAppWidget(id,android.widget.RemoteViews(variants))
     } else {
