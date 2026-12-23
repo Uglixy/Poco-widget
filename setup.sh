@@ -1014,6 +1014,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.view.View
 import android.widget.RemoteViews
 
 object WidgetRenderer {
