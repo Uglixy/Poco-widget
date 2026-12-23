@@ -795,7 +795,7 @@ class ScheduleRepoTest {
 
     @Test
     fun parsesAndSortsBellRanges() {
-        val bells = ScheduleRepo.parseBells("09:25-10:10\\n08:30-09:15")
+        val bells = ScheduleRepo.parseBells("09:25-10:10\n08:30-09:15")
         assertEquals(listOf(Bell(510, 555), Bell(565, 610)), bells)
         assertEquals("08:30", bells.first().startText)
         assertEquals("10:10", bells.last().endText)
@@ -803,21 +803,21 @@ class ScheduleRepoTest {
 
     @Test
     fun acceptsDotSeparatorsAndUnicodeDashes() {
-        val bells = ScheduleRepo.parseBells("8.30–9.15\\n09:25—10:10")
+        val bells = ScheduleRepo.parseBells("8.30–9.15\n09:25—10:10")
         assertEquals(listOf(Bell(510, 555), Bell(565, 610)), bells)
     }
 
     @Test
     fun rejectsInvalidTimesAndNonPositiveIntervals() {
         val bells = ScheduleRepo.parseBells(
-            "24:00-24:30\\n08:60-09:15\\n09:00-09:00\\n09:30-09:00\\nnot a bell"
+            "24:00-24:30\n08:60-09:15\n09:00-09:00\n09:30-09:00\nnot a bell"
         )
         assertTrue(bells.isEmpty())
     }
 
     @Test
     fun parsesLessonsAndRemovesManualNumbering() {
-        val lessons = ScheduleRepo.parseLessons(" 1. Алгебра\\n2) Физика\\n\\n  Литература ")
+        val lessons = ScheduleRepo.parseLessons(" 1. Алгебра\n2) Физика\n\n  Литература ")
         assertEquals(listOf("Алгебра", "Физика", "Литература"), lessons)
     }
 }
