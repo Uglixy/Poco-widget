@@ -447,6 +447,28 @@ write_icon ic_bolt "#FFFFCB68" "M29,3 L8,27 L21,27 L17,45 L41,16 L28,16 L33,3 Z"
 write_icon ic_headphones "#FF9DBAFF" "M6,25 A18,18 0 0,1 42,25 L42,38 L34,38 L34,25 A10,10 0 0,0 14,25 L14,38 L6,38 Z M6,29 L15,29 L15,42 L11,42 Q6,42 6,37 Z M33,29 L42,29 L42,37 Q42,42 37,42 L33,42 Z"
 write_icon ic_palm "#FF72D7B2" "M22,20 L27,20 L29,44 L23,44 Z M25,20 C12,18 7,12 8,6 C17,8 22,13 25,18 C24,10 29,4 36,3 C38,12 32,17 27,20 C35,14 42,14 45,19 C39,25 33,24 27,22 C32,28 31,33 27,35 C22,29 22,24 25,20 Z"
 
+write_icon ic_book "#FFD7A6FF" "M6,10 Q15,6 24,12 Q33,6 42,10 L42,38 Q32,34 24,41 Q16,34 6,38 Z M24,13 L24,38"
+write_icon ic_cup "#FFFFCB68" "M9,12 L35,12 L33,30 Q32,38 22,38 Q12,38 11,30 Z M35,16 L41,16 Q45,16 43,24 Q42,29 34,29 M16,5 L19,9 M25,4 L27,9"
+cp app/src/main/res/drawable/ic_atom.xml app/src/main/res/drawable/ic_subject_physics.xml
+cp app/src/main/res/drawable/ic_graph.xml app/src/main/res/drawable/ic_subject_algebra.xml
+cp app/src/main/res/drawable/ic_triangle.xml app/src/main/res/drawable/ic_subject_geometry.xml
+cp app/src/main/res/drawable/ic_globe.xml app/src/main/res/drawable/ic_subject_english.xml
+cp app/src/main/res/drawable/ic_flask.xml app/src/main/res/drawable/ic_subject_chemistry.xml
+cp app/src/main/res/drawable/ic_ball.xml app/src/main/res/drawable/ic_subject_pe.xml
+cp app/src/main/res/drawable/ic_shield.xml app/src/main/res/drawable/ic_subject_obzr.xml
+cp app/src/main/res/drawable/ic_pen.xml app/src/main/res/drawable/ic_subject_russian.xml
+cp app/src/main/res/drawable/ic_book.xml app/src/main/res/drawable/ic_subject_literature.xml
+cp app/src/main/res/drawable/ic_column.xml app/src/main/res/drawable/ic_subject_history.xml
+cp app/src/main/res/drawable/ic_leaf.xml app/src/main/res/drawable/ic_subject_biology.xml
+cp app/src/main/res/drawable/ic_compass.xml app/src/main/res/drawable/ic_subject_geography.xml
+cp app/src/main/res/drawable/ic_laptop.xml app/src/main/res/drawable/ic_subject_informatics.xml
+cp app/src/main/res/drawable/ic_cap.xml app/src/main/res/drawable/ic_subject_other.xml
+cp app/src/main/res/drawable/ic_moon.xml app/src/main/res/drawable/ic_status_moon.xml
+cp app/src/main/res/drawable/ic_sun.xml app/src/main/res/drawable/ic_status_sun.xml
+cp app/src/main/res/drawable/ic_cup.xml app/src/main/res/drawable/ic_status_break.xml
+cp app/src/main/res/drawable/ic_palm.xml app/src/main/res/drawable/ic_status_dayoff.xml
+
+
 cat > app/src/main/res/drawable/widget_preview.xml <<'EOF'
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
@@ -973,27 +995,27 @@ data class SubjectStyle(val name:String,val aliases:List<String>,val icon:Int,va
 
 object SubjectConfig {
  val subjects=listOf(
-  SubjectStyle("Физика",listOf("физика"),R.drawable.ic_atom,0xFF65C9FF.toInt()),
-  SubjectStyle("Алгебра",listOf("алгебра"),R.drawable.ic_graph,0xFF829DFF.toInt()),
-  SubjectStyle("Геометрия",listOf("геометрия"),R.drawable.ic_triangle,0xFF9FA8DA.toInt()),
-  SubjectStyle("Химия",listOf("химия"),R.drawable.ic_flask,0xFF65DDB5.toInt()),
-  SubjectStyle("Английский язык",listOf("английский","англ. язык","английский яз."),R.drawable.ic_globe,0xFF64C8E8.toInt()),
-  SubjectStyle("Физкультура",listOf("физкультура","физическая культура","физ-ра"),R.drawable.ic_ball,0xFFFFB45C.toInt()),
-  SubjectStyle("ОБЗР",listOf("обзр","основы безопасности и защиты родины"),R.drawable.ic_shield,0xFF65D6A3.toInt()),
-  SubjectStyle("Литература",listOf("литература"),R.drawable.ic_book_pen,0xFFC59AFF.toInt()),
+  SubjectStyle("Физика",listOf("физика"),R.drawable.ic_subject_physics,0xFF6EC6FF.toInt()),
+  SubjectStyle("Алгебра",listOf("алгебра"),R.drawable.ic_subject_algebra,0xFF8C9EFF.toInt()),
+  SubjectStyle("Геометрия",listOf("геометрия"),R.drawable.ic_subject_geometry,0xFF9FA8DA.toInt()),
+  SubjectStyle("Химия",listOf("химия"),R.drawable.ic_subject_chemistry,0xFF7FE0B8.toInt()),
+  SubjectStyle("Английский язык",listOf("английский","англ. язык","английский яз."),R.drawable.ic_subject_english,0xFF7FD1E8.toInt()),
+  SubjectStyle("Физкультура",listOf("физкультура","физическая культура","физ-ра"),R.drawable.ic_subject_pe,0xFFFFB866.toInt()),
+  SubjectStyle("ОБЗР",listOf("обзр","основы безопасности и защиты родины"),R.drawable.ic_subject_obzr,0xFF7EDC9A.toInt()),
+  SubjectStyle("Литература",listOf("литература"),R.drawable.ic_subject_literature,0xFFD7A6FF.toInt()),
   SubjectStyle("Разговоры о важном",listOf("разговоры о важном","ров"),R.drawable.ic_chat,0xFF73B7FF.toInt()),
-  SubjectStyle("Русский язык",listOf("русский","русский язык","рус. язык"),R.drawable.ic_pen,0xFFFF9E9E.toInt()),
-  SubjectStyle("История",listOf("история"),R.drawable.ic_column,0xFFE6C07B.toInt()),
-  SubjectStyle("Информатика",listOf("информатика"),R.drawable.ic_laptop,0xFFA0B4FF.toInt()),
-  SubjectStyle("Биология",listOf("биология"),R.drawable.ic_leaf,0xFF83D68B.toInt()),
-  SubjectStyle("География",listOf("география"),R.drawable.ic_compass,0xFF69CDBB.toInt()),
+  SubjectStyle("Русский язык",listOf("русский","русский язык","рус. язык"),R.drawable.ic_subject_russian,0xFFFF9E9E.toInt()),
+  SubjectStyle("История",listOf("история"),R.drawable.ic_subject_history,0xFFE6C07B.toInt()),
+  SubjectStyle("Информатика",listOf("информатика"),R.drawable.ic_subject_informatics,0xFFA0B4FF.toInt()),
+  SubjectStyle("Биология",listOf("биология"),R.drawable.ic_subject_biology,0xFF9BE37A.toInt()),
+  SubjectStyle("География",listOf("география"),R.drawable.ic_subject_geography,0xFF6FD6C8.toInt()),
   SubjectStyle("Обществознание",listOf("обществознание","общество"),R.drawable.ic_people,0xFFE3A0D4.toInt()),
   SubjectStyle("Технология",listOf("технология","труд"),R.drawable.ic_tools,0xFFE7A96B.toInt()),
   SubjectStyle("Музыка",listOf("музыка"),R.drawable.ic_music,0xFFB69AFF.toInt())
  )
  // ISO-диапазоны: "2026-12-28" to "2027-01-10". Заполни датами своих каникул.
  val holidayRanges:List<Pair<String,String>> = emptyList()
- private val fallback=SubjectStyle("Предмет",emptyList(),R.drawable.ic_cap,0xFFB0BEC5.toInt())
+ private val fallback=SubjectStyle("Предмет",emptyList(),R.drawable.ic_subject_other,0xFFB0BEC5.toInt())
  private fun norm(s:String)=s.lowercase().replace("ё","е").replace(Regex("[^а-яa-z0-9]+")," ").trim()
  fun find(name:String):SubjectStyle { val n=norm(name); return subjects.firstOrNull { norm(it.name)==n || it.aliases.any { a->norm(a)==n } } ?: fallback }
  fun shortName(name:String):String=when(norm(name)) {
