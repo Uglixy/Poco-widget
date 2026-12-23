@@ -64,10 +64,19 @@ object AlternateWeeks {
         val weeks = java.time.temporal.ChronoUnit.WEEKS.between(anchor, monday)
         return if (Math.floorMod(weeks, 2L) == 0L) "A" else "B"
     }
-    fun selected(c: Context): String {
+    fun selected(c: Context): String = forDate(c, LocalDate.now())
+
+    fun forDate(c: Context, date: LocalDate): String {
+        if (!enabled(c)) return ""
+        val monday = date.with(java.time.DayOfWeek.MONDAY)
+        val thisMonday = LocalDate.now().with(java.time.DayOfWeek.MONDAY)
         val p = Schedule.prefs(c)
-        val monday = LocalDate.now().with(java.time.DayOfWeek.MONDAY).toString()
-        return if (p.getString("alternate_monday", null) == monday) p.getString("alternate_selected", current()) ?: current() else current()
+        if (monday == thisMonday && p.getString("alternate_monday", null) == monday.toString()) {
+            return p.getString("alternate_selected", current()) ?: current()
+        }
+        val anchor = LocalDate.of(2026, 1, 5)
+        val weeks = java.time.temporal.ChronoUnit.WEEKS.between(anchor, monday)
+        return if (Math.floorMod(weeks, 2L) == 0L) "A" else "B"
     }
     fun select(c: Context, value: String) {
         val monday = LocalDate.now().with(java.time.DayOfWeek.MONDAY).toString()
