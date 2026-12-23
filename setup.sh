@@ -2403,4 +2403,3 @@ Android 12+ выбирает макет через `RemoteViews(Map<SizeF, Remot
 ## Проверка
 GitHub Actions запускает unit-тесты и собирает debug APK. Фактическое отображение и поведение конкретного POCO/HyperOS launcher необходимо дополнительно проверить на устройстве.
 EOF
-EOF
