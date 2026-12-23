@@ -61,7 +61,7 @@ class WidgetPainter(private val context: Context) {
         val light = look.style == Look.LIGHT
         val raw = look.accentFor(state.main?.let { Subjects.find(it.subject.removePrefix("✕ ").trim()) })
         val urgent = (state.phase == Phase.LESSON || state.phase == Phase.BREAK) && (state.left ?: Long.MAX_VALUE) <= 120
-        accent = when { state.phase == Phase.DAYOFF -> Color.rgb(0xFF,0xD1,0x66); urgent -> Color.rgb(0xFF,0x6B,0x4A); light -> darken(raw); else -> raw }
+        accent = when { state.phase == Phase.DAYOFF && state.day == 6 -> Color.rgb(0xFF,0xD1,0x66); urgent -> Color.rgb(0xFF,0x6B,0x4A); light -> darken(raw); else -> raw }
         text = if (light) Color.rgb(0x17, 0x18, 0x21) else Color.WHITE
         dim = alpha(text, .58f)
 
