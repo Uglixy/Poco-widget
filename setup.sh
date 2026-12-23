@@ -648,6 +648,7 @@ object ScheduleRepo {
     private const val PREFS = "schedule_widget_prefs"
     private const val KEY_BELLS = "bells"
     private const val KEY_OVERRIDE = "day_override"
+    private fun keyDayBells(i: Int) = "bells_day_$i"
     private fun keyDay(i: Int) = "lessons_$i"
 
     val DAY_SHORT = arrayOf("ПН", "ВТ", "СР", "ЧТ", "ПТ", "СБ")
@@ -680,12 +681,20 @@ object ScheduleRepo {
     fun bellsRaw(c: Context): String =
         prefs(c).getString(KEY_BELLS, DEFAULT_BELLS) ?: DEFAULT_BELLS
 
+    /** Индивидуальные звонки дня; старое общее значение остаётся миграционным fallback. */
+    fun bellsRaw(c: Context, day: Int): String =
+        prefs(c).getString(keyDayBells(day), bellsRaw(c)) ?: bellsRaw(c)
+
     fun saveLessons(c: Context, day: Int, raw: String) {
         prefs(c).edit().putString(keyDay(day), raw.trim()).apply()
     }
 
     fun saveBells(c: Context, raw: String) {
         prefs(c).edit().putString(KEY_BELLS, raw.trim()).apply()
+    }
+
+    fun saveBells(c: Context, day: Int, raw: String) {
+        prefs(c).edit().putString(keyDayBells(day), raw.trim()).apply()
     }
 
     /** -1 = автоматически «сегодня»; 0..5 = день, выбранный кнопкой на виджете. */
@@ -727,6 +736,9 @@ object ScheduleRepo {
 
     fun bells(c: Context): List<Bell> =
         parseBells(bellsRaw(c)).ifEmpty { parseBells(DEFAULT_BELLS) }
+
+    fun bells(c: Context, day: Int): List<Bell> =
+        parseBells(bellsRaw(c, day)).ifEmpty { parseBells(DEFAULT_BELLS) }
 
     /** Пн=0 … Вс=6. */
     fun todayIndex(): Int = LocalDate.now().dayOfWeek.value - 1
@@ -1212,6 +1224,7 @@ class MainActivity : Activity() {
 
     private val edited = arrayOfNulls<String>(6)
     private var bellsDraft = ""
+    private val editedBells = arrayOfNulls<String>(6)
     private var selectedDay = 0
 
     private lateinit var scroll: ScrollView
@@ -1238,9 +1251,10 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         for (i in 0..5) edited[i] = ScheduleRepo.lessonsRaw(this, i)
-        bellsDraft = ScheduleRepo.bellsRaw(this)
         val t = ScheduleRepo.todayIndex()
         selectedDay = if (t in 0..5) t else 0
+        for (i in 0..5) editedBells[i] = ScheduleRepo.bellsRaw(this,i)
+        bellsDraft = editedBells[selectedDay] ?: ScheduleRepo.bellsRaw(this,selectedDay)
 
         buildUi()
         applyInsets()
@@ -1471,6 +1485,8 @@ class MainActivity : Activity() {
                 setPadding(0, dp(11), 0, dp(11))
                 setOnClickListener {
                     selectedDay = i
+                    bellsDraft = editedBells[i] ?: ScheduleRepo.bellsRaw(this,i)
+                    bellsEdit.setText(bellsDraft)
                     lessonsEdit.setText(edited[i] ?: "")
                     lessonsEdit.setSelection(0)
                     refreshChips()
@@ -1538,7 +1554,7 @@ class MainActivity : Activity() {
         bellsStatus = tv("", 12f, C_GREEN).apply { setLineSpacing(dpf(3f), 1f) }
         bellsCard.addView(bellsStatus, lp().apply { topMargin = dp(10) })
         bellsCard.addView(
-            tv("Формат: 08:30-09:15 · один звонок на строку · общий для всех дней.", 11f, C_DIM).apply {
+            tv("Формат: 08:30-09:15 · один звонок на строку · отдельный график для каждого дня.", 11f, C_DIM).apply {
                 setPadding(0, dp(8), 0, 0)
             }
         )
@@ -1680,7 +1696,10 @@ class MainActivity : Activity() {
         for (i in 0..5) {
             if ((edited[i] ?: "").trim() != ScheduleRepo.lessonsRaw(this, i).trim()) return true
         }
-        return bellsDraft.trim() != ScheduleRepo.bellsRaw(this).trim()
+        for (i in 0..5) {
+            if ((editedBells[i] ?: ScheduleRepo.bellsRaw(this,i)).trim() != ScheduleRepo.bellsRaw(this,i).trim()) return true
+        }
+        return false
     }
 
     private fun updateDirty() {
@@ -1688,8 +1707,10 @@ class MainActivity : Activity() {
     }
 
     private fun save() {
-        for (i in 0..5) ScheduleRepo.saveLessons(this, i, edited[i] ?: "")
-        ScheduleRepo.saveBells(this, bellsDraft)
+        for (i in 0..5) {
+            ScheduleRepo.saveLessons(this, i, edited[i] ?: "")
+            ScheduleRepo.saveBells(this, i, editedBells[i] ?: ScheduleRepo.bellsRaw(this,i))
+        }
         ScheduleWidgetProvider.updateAll(this)
         refreshPreview()
         updateDirty()
@@ -1700,6 +1721,8 @@ class MainActivity : Activity() {
     private fun loadExample() {
         for (i in 0..5) edited[i] = ScheduleRepo.DEFAULT_LESSONS[i]
         bellsDraft = ScheduleRepo.DEFAULT_BELLS
+        for (i in 0..5) editedBells[i] = ScheduleRepo.DEFAULT_BELLS
+        bellsEdit.setText(bellsDraft)
         lessonsEdit.setText(edited[selectedDay] ?: "")
         bellsEdit.setText(bellsDraft)
         updateDayHeader()
