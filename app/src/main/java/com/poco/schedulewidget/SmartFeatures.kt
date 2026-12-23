@@ -43,7 +43,7 @@ object TextScheduleParser {
 
     fun parse(raw: String): List<Entry> {
         val result = mutableListOf<Entry>()
-        item.findAll(raw.replace(Regex("""(?m)^\s*"""), "")).forEach { m ->
+        item.findAll(raw).forEach { m ->
             val number = m.groupValues[1].toIntOrNull() ?: return@forEach
             var subject = m.groupValues[2].trim().trimEnd(',', '.', ':')
             val room = m.groupValues[3].trim()
