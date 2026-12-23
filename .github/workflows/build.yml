@@ -43,6 +43,13 @@ jobs:
           root = Path("ScheduleWidget/app/src/main")
           required = [
               root / "java/com/poco/schedulewidget/ScheduleRepo.kt",
+              root / "java/com/poco/schedulewidget/ScheduleStateResolver.kt",
+              root / "java/com/poco/schedulewidget/WidgetSettings.kt",
+              root / "res/layout/widget_schedule_tall.xml",
+              root / "res/layout/widget_schedule_large.xml",
+              root / "res/drawable/bg_style_dark.xml",
+              root / "res/drawable/bg_style_blue.xml",
+              root / "res/drawable/bg_style_warm.xml",
               root / "java/com/poco/schedulewidget/SubjectConfig.kt",
               root / "java/com/poco/schedulewidget/ScheduleEngine.kt",
               root / "java/com/poco/schedulewidget/WidgetRenderer.kt",
