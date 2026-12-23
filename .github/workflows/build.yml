@@ -76,7 +76,7 @@ jobs:
               "ic_ball.xml", "ic_shield.xml", "ic_book_pen.xml", "ic_chat.xml", "ic_letters.xml",
               "ic_hourglass.xml", "ic_chip.xml", "ic_leaf.xml", "ic_compass.xml", "ic_people.xml",
               "ic_tools.xml", "ic_music.xml", "ic_default.xml", "ic_moon.xml", "ic_sun.xml",
-              "ic_status_book.xml", "ic_bolt.xml", "ic_headphones.xml", "ic_palm.xml",
+              "ic_status_book.xml", "ic_bolt.xml", "ic_headphones.xml", "ic_palm.xml", "ic_cup.xml", "ic_fireworks.xml",
               "subject_halo.xml"
           ]
           for name in icons:
