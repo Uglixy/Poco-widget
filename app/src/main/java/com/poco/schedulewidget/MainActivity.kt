@@ -225,6 +225,12 @@ class MainActivity : Activity() {
         pressable(onClick)
     }
 
+    private fun blendColors(a: Int, b: Int, amount: Float): Int = Color.rgb(
+        (Color.red(a) * (1 - amount) + Color.red(b) * amount).toInt(),
+        (Color.green(a) * (1 - amount) + Color.green(b) * amount).toInt(),
+        (Color.blue(a) * (1 - amount) + Color.blue(b) * amount).toInt()
+    )
+
     private fun on(color: Int) = if (Color.luminance(color) > .5f) Color.BLACK else Color.WHITE
 
     private fun chips(labels: List<String>, selected: Int, radius: Int = 14, onSelect: (Int) -> Unit) = row().apply {
@@ -347,6 +353,7 @@ class MainActivity : Activity() {
             val cancelled = lesson.subject.startsWith("✕ ")
             val cleanSubject = lesson.subject.removePrefix("✕ ").trim()
             val s = Subjects.find(cleanSubject)
+            val iconColor = if (look.bySubject) s.color else blendColors(s.color, look.accent, .42f)
             val line = row().apply {
                 minimumHeight = dp(56)
                 setPadding(dp(10), dp(8), dp(12), dp(8))
@@ -356,7 +363,7 @@ class MainActivity : Activity() {
                 setColorFilter(Color.WHITE)
                 setPadding(dp(9), dp(9), dp(9), dp(9))
                 background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                    intArrayOf(Color.WHITE, s.color, Color.rgb((Color.red(s.color) * .55f).toInt(), (Color.green(s.color) * .55f).toInt(), (Color.blue(s.color) * .55f).toInt()))).apply {
+                    intArrayOf(Color.WHITE, iconColor, Color.rgb((Color.red(iconColor) * .55f).toInt(), (Color.green(iconColor) * .55f).toInt(), (Color.blue(iconColor) * .55f).toInt()))).apply {
                     cornerRadius = dp(13).toFloat()
                 }
                 elevation = dp(3).toFloat()
