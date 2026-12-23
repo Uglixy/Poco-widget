@@ -1959,6 +1959,106 @@ cat > app/src/main/res/drawable/bg_style_warm.xml <<'EOF'
 </layer-list>
 EOF
 
+
+cat > app/src/main/java/com/poco/schedulewidget/WidgetSettings.kt <<'EOF'
+package com.poco.schedulewidget
+
+import android.content.Context
+
+object WidgetSettings {
+    private const val PREFS = "schedule_widget_prefs"
+    private const val KEY_STYLE = "widget_style"
+    const val DARK = 0
+    const val BLUE_GLASS = 1
+    const val WARM = 2
+
+    fun style(context: Context): Int =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY_STYLE, DARK).coerceIn(0, 2)
+
+    fun setStyle(context: Context, value: Int) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putInt(KEY_STYLE, value.coerceIn(0, 2)).apply()
+    }
+
+    fun background(style: Int): Int = when (style) {
+        BLUE_GLASS -> R.drawable.bg_style_blue
+        WARM -> R.drawable.bg_style_warm
+        else -> R.drawable.bg_style_dark
+    }
+
+    fun label(style: Int): String = when (style) {
+        BLUE_GLASS -> "Синее стекло"
+        WARM -> "Тёплый"
+        else -> "Тёмный"
+    }
+}
+EOF
+
+
+cat > app/src/main/res/layout/widget_schedule_tall.xml <<'EOF'
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root"
+ android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical"
+ android:background="@drawable/bg_style_dark" android:padding="12dp">
+ <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+  <ImageView android:id="@+id/status_icon" android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/ic_status_book"/>
+  <TextView android:id="@+id/status" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="6dp" android:text="СЕЙЧАС УРОК" android:textColor="#4FC3F7" android:textSize="12sp" android:textStyle="bold" android:maxLines="1"/>
+  <TextView android:id="@+id/day" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="ЧТ" android:textColor="#B9C8DC" android:textSize="11sp"/>
+ </LinearLayout>
+ <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingTop="8dp" android:paddingBottom="8dp">
+  <FrameLayout android:layout_width="48dp" android:layout_height="48dp">
+   <ImageView android:id="@+id/subject_halo" android:layout_width="48dp" android:layout_height="48dp" android:src="@drawable/subject_halo"/>
+   <ImageView android:id="@+id/subject_icon" android:layout_width="44dp" android:layout_height="44dp" android:layout_gravity="center" android:src="@drawable/ic_atom"/>
+  </FrameLayout>
+  <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="8dp">
+   <TextView android:id="@+id/current" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Физика" android:textColor="#FFFFFF" android:textSize="20sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end"/>
+   <TextView android:id="@+id/next_time" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="08:30 – 09:15" android:textColor="#C5E7F5" android:textSize="12sp" android:maxLines="1"/>
+   <TextView android:id="@+id/next_name" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="До конца · 12 мин" android:textColor="#FFFFFF" android:textSize="11sp" android:maxLines="1"/>
+  </LinearLayout>
+  <ImageView android:id="@+id/ring" android:layout_width="36dp" android:layout_height="36dp" android:src="@drawable/ring_placeholder"/>
+ </LinearLayout>
+ <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+  <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="РАСПИСАНИЕ ДНЯ" android:textColor="#9CCDE0" android:textSize="10sp" android:textStyle="bold"/>
+  <TextView android:id="@+id/btn_next_day" android:layout_width="24dp" android:layout_height="24dp" android:gravity="center" android:background="@drawable/btn_circle" android:text="↻" android:textColor="#FFFFFF"/>
+ </LinearLayout>
+ <LinearLayout android:id="@+id/lessons_container" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical" android:paddingTop="4dp"/>
+</LinearLayout>
+EOF
+
+cat > app/src/main/res/layout/widget_schedule_large.xml <<'EOF'
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root"
+ android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical"
+ android:background="@drawable/bg_style_dark" android:padding="16dp">
+ <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+  <ImageView android:id="@+id/status_icon" android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/ic_status_book"/>
+  <TextView android:id="@+id/status" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="6dp" android:text="СЕЙЧАС УРОК" android:textColor="#4FC3F7" android:textSize="12sp" android:textStyle="bold"/>
+  <TextView android:id="@+id/day" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="ЧТ" android:textColor="#B9C8DC" android:textSize="12sp"/>
+  <TextView android:id="@+id/btn_next_day" android:layout_width="28dp" android:layout_height="28dp" android:layout_marginStart="8dp" android:gravity="center" android:background="@drawable/btn_circle" android:text="↻" android:textColor="#FFFFFF"/>
+ </LinearLayout>
+ <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingTop="8dp" android:paddingBottom="10dp">
+  <FrameLayout android:layout_width="52dp" android:layout_height="52dp">
+   <ImageView android:id="@+id/subject_halo" android:layout_width="52dp" android:layout_height="52dp" android:src="@drawable/subject_halo"/>
+   <ImageView android:id="@+id/subject_icon" android:layout_width="48dp" android:layout_height="48dp" android:layout_gravity="center" android:src="@drawable/ic_atom"/>
+  </FrameLayout>
+  <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="10dp">
+   <TextView android:id="@+id/current" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Физика" android:textColor="#FFFFFF" android:textSize="32sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end"/>
+   <TextView android:id="@+id/next_name" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="До конца урока" android:textColor="#C9D7E8" android:textSize="12sp" android:maxLines="1"/>
+  </LinearLayout>
+  <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="end">
+   <TextView android:id="@+id/next_time" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="00:18" android:textColor="#4ADE9A" android:textSize="20sp" android:textStyle="bold"/>
+   <ImageView android:id="@+id/ring" android:layout_width="34dp" android:layout_height="34dp" android:src="@drawable/ring_placeholder"/>
+  </LinearLayout>
+ </LinearLayout>
+ <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingBottom="4dp">
+  <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="НОМЕР · ПРЕДМЕТ" android:textColor="#91A8C6" android:textSize="10sp" android:textStyle="bold"/>
+  <TextView android:layout_width="100dp" android:layout_height="wrap_content" android:text="ВРЕМЯ" android:textColor="#91A8C6" android:textSize="10sp" android:textStyle="bold"/>
+  <TextView android:layout_width="52dp" android:layout_height="wrap_content" android:text="КАБ." android:textColor="#91A8C6" android:textSize="10sp" android:textStyle="bold"/>
+ </LinearLayout>
+ <LinearLayout android:id="@+id/lessons_container" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical"/>
+</LinearLayout>
+EOF
+
 # ---------------------------------------------------------------------------
 # 11. README
 # ---------------------------------------------------------------------------
