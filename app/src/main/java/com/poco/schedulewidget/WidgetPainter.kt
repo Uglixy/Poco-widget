@@ -242,8 +242,9 @@ class WidgetPainter(private val context: Context) {
         Phase.BEFORE, Phase.NIGHT -> if (st.current == 1 && st.lessons.firstOrNull()?.subject?.startsWith("✕ ") == true) "Можно поспать · начало в ${st.main?.let { hhmm(it.start) }.orEmpty()}" else if (st.phase == Phase.NIGHT && st.left != null) {
             val leftSeconds = st.left ?: 0L
             val sleep = ((leftSeconds - 2700).coerceAtLeast(0) / 3600)
-            val tomorrow = Schedule.lessons(context, (st.day + 1) % 7)
-            "сон ~${sleep}ч · завтра ${tomorrow.size} уроков" + if (tomorrow.any { Subjects.find(it.subject).name == "Физкультура" }) " · форма" else ""
+            val tomorrow = st.lessons.filterNot { it.subject.startsWith("✕ ") }
+            val sleepText = if (sleep > 0) "сон ~${sleep}ч" else "сборы"
+            "$sleepText · завтра ${tomorrow.size} уроков" + if (tomorrow.any { Subjects.find(it.subject).name == "Физкультура" }) " · форма" else ""
         } else "до урока"
         Phase.DONE -> if (st.tomorrow) "начало завтра" else "начало"
         else -> "начало · " + Schedule.DAY_SHORT[st.day]
