@@ -89,7 +89,7 @@ class Pager(context: Context) : ViewGroup(context) {
             start()
         }
         if (changed) {
-            performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
             onPage(t)
         }
     }
@@ -214,12 +214,15 @@ class ColorWheel(
                 onRing = dist > 52 * d
                 parent.requestDisallowInterceptTouchEvent(true)
             }
-            MotionEvent.ACTION_CANCEL -> { if (onRing) onPick(color, true); return true }
+            MotionEvent.ACTION_CANCEL -> { if (onRing) onPick(color, true); performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); return true }
         }
         if (onRing) {
+            val oldHue = hsv[0]
             hsv[0] = ((Math.toDegrees(atan2(dy, dx).toDouble()) + 450) % 360).toFloat()
+            if (kotlin.math.abs(hsv[0] - oldHue) >= 2f) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
             invalidate()
             onPick(color, e.actionMasked == MotionEvent.ACTION_UP)
+            if (e.actionMasked == MotionEvent.ACTION_UP) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
         } else if (e.actionMasked == MotionEvent.ACTION_UP && dist < min(46 * d, width / 2f)) onCenter()
         return true
     }
