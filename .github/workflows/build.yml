@@ -103,6 +103,17 @@ jobs:
           print(f"APK archive is valid: {apk.stat().st_size} bytes")
           PY
 
+      - name: Package complete generated project
+        run: zip -r ScheduleWidget-source.zip ScheduleWidget -x "ScheduleWidget/.gradle/*" "ScheduleWidget/app/build/*"
+
+      - name: Upload source bundle
+        uses: actions/upload-artifact@v7
+        with:
+          name: ScheduleWidget-Source
+          path: ScheduleWidget-source.zip
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Upload APK
         uses: actions/upload-artifact@v7
         with:
