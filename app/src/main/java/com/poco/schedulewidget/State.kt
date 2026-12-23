@@ -28,6 +28,7 @@ object Resolver {
             }
             if (minute < l.start) {
                 val phase = when {
+                    i > 0 && list.take(i).any { it.subject.startsWith("✕ ") } -> Phase.BEFORE
                     i > 0 -> Phase.BREAK
                     minute < 5 * 60 -> Phase.NIGHT
                     else -> Phase.BEFORE
@@ -35,7 +36,7 @@ object Resolver {
                 return State(phase, today, list, i, l.start * 60L - second)
             }
         }
-        if (today == 6 || (today == 5 && list.isNotEmpty())) {
+        if (today == 6 || today == 5) {
             val monday = week[0]
             return State(Phase.DAYOFF, 6, monday, 0, null, true)
         }
