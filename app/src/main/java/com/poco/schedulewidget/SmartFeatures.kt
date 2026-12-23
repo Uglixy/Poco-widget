@@ -67,3 +67,16 @@ object AlternateWeeks {
     fun selected(c: Context): String = Schedule.prefs(c).getString("alternate_selected", current()) ?: current()
     fun select(c: Context, value: String) { Schedule.prefs(c).edit().putString("alternate_selected", value).apply() }
 }
+
+object VacationDate {
+    fun set(c: Context, date: LocalDate?) {
+        val e = Schedule.prefs(c).edit()
+        if (date == null) e.remove("vacation_date") else e.putString("vacation_date", date.toString())
+        e.apply()
+    }
+    fun get(c: Context): LocalDate? = runCatching {
+        Schedule.prefs(c).getString("vacation_date", null)?.let(LocalDate::parse)
+    }.getOrNull()
+    fun days(c: Context, now: LocalDate = LocalDate.now()): Long? =
+        get(c)?.let { java.time.temporal.ChronoUnit.DAYS.between(now, it) }?.takeIf { it in 0..7 }
+}
