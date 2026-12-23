@@ -292,7 +292,7 @@ EOF
 cat > app/src/main/res/layout/widget_lesson_row.xml <<'EOF'
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="0dp"
- android:layout_weight="1" android:minHeight="0dp" android:orientation="horizontal" android:gravity="center_vertical">
+ android:layout_weight="1" android:minHeight="0dp" android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/glass_panel" android:paddingStart="4dp" android:paddingEnd="4dp">
  <ImageView android:id="@+id/lesson_icon" android:layout_width="13dp" android:layout_height="13dp" android:layout_marginEnd="3dp" android:src="@drawable/ic_default"/>
  <TextView android:id="@+id/lesson_name" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
   android:text="1. Алгебра" android:textColor="#C9D2E3" android:textSize="9sp" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false"/>
@@ -407,6 +407,7 @@ write_icon() {
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
  <path android:pathData="$path" android:fillColor="$color" android:strokeColor="#CCFFFFFF" android:strokeWidth="0.9" android:strokeLineJoin="round" android:strokeLineCap="round"/>
+ <clip-path android:pathData="$path"/>
  <path android:pathData="M9,12 C15,5 25,5 32,10 C23,8 16,10 11,17 Z" android:fillColor="#66FFFFFF"/>
  <path android:pathData="M8,24 C8,15 15,8 24,8" android:strokeColor="#88FFFFFF" android:strokeWidth="1.1" android:fillColor="#00000000" android:strokeLineCap="round"/>
 </vector>
@@ -2141,6 +2142,15 @@ cat > app/src/main/res/layout/widget_schedule_large.xml <<'EOF'
  </LinearLayout>
  <LinearLayout android:id="@+id/lessons_container" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical"/>
 </LinearLayout>
+EOF
+
+
+cat > app/src/main/res/drawable/glass_panel.xml <<'EOF'
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+ <item><shape android:shape="rectangle"><solid android:color="#16FFFFFF"/><corners android:radius="10dp"/><stroke android:width="1dp" android:color="#28FFFFFF"/></shape></item>
+ <item android:bottom="5dp" android:left="1dp" android:right="1dp"><shape android:shape="rectangle"><gradient android:angle="90" android:startColor="#20FFFFFF" android:endColor="#00FFFFFF"/><corners android:radius="9dp"/></shape></item>
+</layer-list>
 EOF
 
 # ---------------------------------------------------------------------------
