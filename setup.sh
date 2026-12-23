@@ -911,7 +911,7 @@ object ScheduleEngine {
    val isSunday=date.dayOfWeek.value==7
    if(isSunday||holiday) {
     val target=targetNext(date)
-    if(target==null) return make("ВЫХОДНОЙ",R.drawable.ic_palm,date,"Нет ближайших уроков",RingMode.EMPTY)
+    if(target==null) return make("ВЫХОДНОЙ",R.drawable.ic_status_dayoff,date,"Нет ближайших уроков",RingMode.EMPTY)
     val d=dayIndex(target); val first=ScheduleRepo.lessonEntries(context,d).firstOrNull()
     val bell=ScheduleRepo.bells(context,d).firstOrNull()
     return make(if(holiday)"КАНИКУЛЫ" else "ВЫХОДНОЙ",R.drawable.ic_palm,target,
@@ -944,7 +944,7 @@ object ScheduleEngine {
      val firstBell=bells.firstOrNull()
      val night=resolved.isNight
      return make(if(night)"НОЧЬ" else "СКОРО УРОКИ",
-      if(night)R.drawable.ic_moon else R.drawable.ic_sun,date,first.subject,
+      if(night)R.drawable.ic_status_moon else R.drawable.ic_status_sun,date,first.subject,
       RingMode.PROGRESS,0f,countdown(resolved.secondsToBoundary),"до первого урока",
       firstBell?.startText?:"—","Первый урок · ${first.subject}",allRows,todayFlag=true)
     }
@@ -961,7 +961,7 @@ object ScheduleEngine {
      val lesson=resolved.mainLesson!!
      val idx=lesson.number-1
      val b=bells.getOrNull(idx)
-     return make("ПЕРЕМЕНА",R.drawable.ic_bolt,date,lesson.subject,
+     return make("ПЕРЕМЕНА",R.drawable.ic_status_break,date,lesson.subject,
       RingMode.PROGRESS,resolved.progress,countdown(resolved.secondsToBoundary),"до звонка",
       b?.let{"${it.startText} – ${it.endText}"}?:"—",
       "Следующий · ${lesson.subject}",rows(today,idx,idx),todayFlag=true)
