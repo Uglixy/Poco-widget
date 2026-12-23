@@ -114,7 +114,8 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             val zone = ZoneId.systemDefault()
             val times = mutableListOf(now.toLocalDate().plusDays(1).atStartOfDay())
             if (now.hour < 5) times.add(now.toLocalDate().atTime(5, 0))
-            val today = Schedule.lessons(c, now.dayOfWeek.value - 1)
+            val dayIndex = now.dayOfWeek.value - 1
+            val today = DayOverrides.apply(c, now.toLocalDate(), Schedule.lessons(c, dayIndex)).filterNot { it.subject.startsWith("✕ ") }
             val before = Reminder.minutes(c)
             today.forEach { l ->
                 val points = mutableListOf(l.start, l.end)
@@ -149,7 +150,9 @@ object Reminder {
         if (!enabled(c)) return
         val now = LocalDateTime.now()
         val minute = now.hour * 60 + now.minute
-        val lesson = Schedule.lessons(c, now.dayOfWeek.value - 1)
+        val dayIndex = now.dayOfWeek.value - 1
+        val lesson = DayOverrides.apply(c, now.toLocalDate(), Schedule.lessons(c, dayIndex))
+            .filterNot { it.subject.startsWith("✕ ") }
             .firstOrNull { minute >= it.start - minutes(c) && minute < it.start } ?: return
         val key = "${now.toLocalDate()}/${lesson.start}"
         if (Schedule.prefs(c).getString("v2_notified", null) == key) return
