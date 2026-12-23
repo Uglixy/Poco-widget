@@ -59,8 +59,9 @@ class WidgetPainter(private val context: Context) {
         cv.scale(bmp.width / w, bmp.height / h)
 
         val light = look.style == Look.LIGHT
-        val raw = look.accentFor(state.main?.let { Subjects.find(it.subject) })
-        accent = if (light) darken(raw) else raw
+        val raw = look.accentFor(state.main?.let { Subjects.find(it.subject.removePrefix("✕ ").trim()) })
+        val urgent = (state.phase == Phase.LESSON || state.phase == Phase.BREAK) && (state.left ?: Long.MAX_VALUE) <= 120
+        accent = when { state.phase == Phase.DAYOFF -> Color.rgb(0xFF,0xD1,0x66); urgent -> Color.rgb(0xFF,0x6B,0x4A); light -> darken(raw); else -> raw }
         text = if (light) Color.rgb(0x17, 0x18, 0x21) else Color.WHITE
         dim = alpha(text, .58f)
 
@@ -221,14 +222,14 @@ class WidgetPainter(private val context: Context) {
         Phase.BEFORE -> "СКОРО УРОКИ"
         Phase.NIGHT -> "НОЧЬ"
         Phase.DONE -> dayLabel()
-        Phase.DAYOFF -> "ВЫХОДНОЙ"
+        Phase.DAYOFF -> "ВОСКРЕСЕНЬЕ · ЧИЛЛ"
         Phase.EMPTY -> ""
     }
 
     private fun caption() = when (st.phase) {
         Phase.LESSON -> "до конца"
         Phase.BREAK -> "до начала"
-        Phase.BEFORE, Phase.NIGHT -> "до урока"
+        Phase.BEFORE, Phase.NIGHT -> if (st.phase == Phase.NIGHT && st.left != null) "сон ~ ${((st.left - 2700).coerceAtLeast(0) / 3600)} ч" else if (st.current == 1 && st.lessons.firstOrNull()?.subject?.startsWith("✕ ") == true) "Можно поспать · начало в ${st.main?.let { hhmm(it.start) }.orEmpty()}" else "до урока"
         Phase.DONE -> if (st.tomorrow) "начало завтра" else "начало"
         else -> "начало · " + Schedule.DAY_SHORT[st.day]
     }
@@ -246,12 +247,20 @@ class WidgetPainter(private val context: Context) {
 
     private fun header(l: Float, r: Float, top: Float) {
         val cy = top + 6.5f
-        fill.shader = null
-        fill.color = accent
-        cv.drawCircle(l + 3, cy, 3f, fill)
-        val day = Schedule.DAY_SHORT[st.day]
+        val glyph = when (st.phase) {
+            Phase.LESSON -> "💓"
+            Phase.BREAK -> "⚡"
+            Phase.NIGHT -> "🌙"
+            Phase.BEFORE -> "☀️"
+            Phase.DAYOFF -> "🌴"
+            else -> "☕"
+        }
+        val gp = textPaint(Typeface.DEFAULT, 12f, text, 0f)
+        cv.drawText(glyph, l, cy + 4f, gp)
+        val day = if (st.phase == Phase.DAYOFF) "ВС" else Schedule.DAY_SHORT[st.day]
         lineRight(day, r, cy, 30f, 11f, bold, dim)
-        line(status(), l + 12, cy, r - l - 42, 11f, bold, accent, .08f)
+        val statusColor = if ((st.phase == Phase.LESSON || st.phase == Phase.BREAK) && (st.left ?: Long.MAX_VALUE) <= 120) accent else accent
+        line(status(), l + 17, cy, r - l - 47, 11f, bold, statusColor, .08f)
     }
 
     /** Предмет: уменьшаем шрифт, затем берём короткое название, затем многоточие. */
@@ -293,6 +302,7 @@ class WidgetPainter(private val context: Context) {
         for (i in 0 until n) {
             val w = if (i == st.current) unit * 2 else unit
             val color = when {
+                st.phase == Phase.DAYOFF -> Color.rgb(0xFF,0xD1,0x66)
                 i == st.current && !st.otherDay -> accent
                 i < st.current && !st.otherDay -> alpha(accent, .45f)
                 else -> alpha(text, if (look.style == Look.LIGHT) .12f else .14f)
@@ -303,9 +313,19 @@ class WidgetPainter(private val context: Context) {
     }
 
     private fun iconBox(x: Float, y: Float, size: Float, subject: String, color: Int) {
-        card(x, y, x + size, y + size, size * .32f, alpha(color, .18f))
-        val g = size * .55f
-        drawIcon(Subjects.find(subject).icon, x + (size - g) / 2, y + (size - g) / 2, g, color)
+        val subjectColor = Subjects.find(subject.removePrefix("✕ ").trim()).color
+        val base = if (look.bySubject) subjectColor else blend(subjectColor, color, .42f)
+        val rect = RectF(x, y, x + size, y + size)
+        fill.shader = RadialGradient(x + size * .30f, y + size * .22f, size * 1.1f,
+            intArrayOf(Color.WHITE, base, darken(base)), floatArrayOf(0f, .34f, 1f), Shader.TileMode.CLAMP)
+        cv.drawRoundRect(rect, size * .32f, size * .32f, fill)
+        fill.shader = null
+        fill.color = alpha(Color.BLACK, .16f)
+        cv.drawOval(RectF(x + size * .18f, y + size * .80f, x + size * .84f, y + size * .96f), fill)
+        val g = size * .58f
+        drawIcon(Subjects.find(subject.removePrefix("✕ ").trim()).icon, x + (size - g) / 2, y + (size - g) / 2, g, Color.WHITE)
+        fill.color = alpha(Color.WHITE, .48f)
+        cv.drawOval(RectF(x + size * .17f, y + size * .12f, x + size * .42f, y + size * .21f), fill)
     }
 
     private fun drawIcon(res: Int, x: Float, y: Float, size: Float, color: Int) {
@@ -375,6 +395,12 @@ class WidgetPainter(private val context: Context) {
         cv.drawPath(clip, fill)
         fill.shader = null
     }
+
+    private fun blend(a: Int, b: Int, amount: Float): Int = Color.rgb(
+        (Color.red(a) * (1 - amount) + Color.red(b) * amount).toInt(),
+        (Color.green(a) * (1 - amount) + Color.green(b) * amount).toInt(),
+        (Color.blue(a) * (1 - amount) + Color.blue(b) * amount).toInt()
+    )
 
     private fun darken(c: Int): Int {
         val hsv = FloatArray(3)
