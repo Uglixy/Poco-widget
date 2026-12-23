@@ -41,7 +41,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 for (offset in 1..7) {
                     val date = now.toLocalDate().plusDays(offset.toLong())
                     val day = date.dayOfWeek.value - 1
-                    val lessons = DayOverrides.apply(c, date, Schedule.lessons(c, day))
+                    val lessons = DayOverrides.apply(c, date, Schedule.lessonsForDate(c, date))
                     val first = lessons.firstOrNull { !it.subject.startsWith("✕ ") } ?: continue
                     val start = date.atStartOfDay().plusMinutes(first.start.toLong())
                     val left = java.time.Duration.between(now, start).seconds.coerceAtLeast(0)
