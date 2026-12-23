@@ -1608,7 +1608,7 @@ class MainActivity : Activity() {
                 setPadding(0, dp(11), 0, dp(11))
                 setOnClickListener {
                     selectedDay = i
-                    bellsDraft = editedBells[i] ?: ScheduleRepo.bellsRaw(this,i)
+                    bellsDraft = editedBells[i] ?: ScheduleRepo.bellsRaw(this@MainActivity,i)
                     bellsEdit.setText(bellsDraft)
                     lessonsEdit.setText(edited[i] ?: "")
                     lessonsEdit.setSelection(0)
@@ -1821,7 +1821,7 @@ class MainActivity : Activity() {
             if ((edited[i] ?: "").trim() != ScheduleRepo.lessonsRaw(this, i).trim()) return true
         }
         for (i in 0..5) {
-            if ((editedBells[i] ?: ScheduleRepo.bellsRaw(this,i)).trim() != ScheduleRepo.bellsRaw(this,i).trim()) return true
+            if ((editedBells[i] ?: ScheduleRepo.bellsRaw(this@MainActivity,i)).trim() != ScheduleRepo.bellsRaw(this@MainActivity,i).trim()) return true
         }
         return false
     }
@@ -1833,7 +1833,7 @@ class MainActivity : Activity() {
     private fun save() {
         for (i in 0..5) {
             ScheduleRepo.saveLessons(this, i, edited[i] ?: "")
-            ScheduleRepo.saveBells(this, i, editedBells[i] ?: ScheduleRepo.bellsRaw(this,i))
+            ScheduleRepo.saveBells(this, i, editedBells[i] ?: ScheduleRepo.bellsRaw(this@MainActivity,i))
         }
         ScheduleWidgetProvider.updateAll(this)
         refreshPreview()
