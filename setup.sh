@@ -2167,7 +2167,7 @@ class ScheduleStateResolverTest {
     @Test fun supportsNineLessonsWithoutTruncatingTheDay() {
         val nine = (1..9).map { TimedLesson(it, "Предмет $it", 480 + (it-1)*50, 520 + (it-1)*50) }
         assertEquals(9, nine.size)
-        val last = ScheduleStateResolver.resolve(day.atTime(15, 30), nine)
+        val last = ScheduleStateResolver.resolve(day.atTime(15, 0), nine)
         assertEquals(SchedulePhase.LESSON, last.phase)
         assertEquals(9, last.mainLesson?.number)
     }
