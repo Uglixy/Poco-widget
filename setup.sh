@@ -1231,6 +1231,7 @@ class MainActivity : Activity() {
     private var bellsDraft = ""
     private val editedBells = arrayOfNulls<String>(6)
     private var selectedDay = 0
+    private var previewMode = 1
 
     private lateinit var scroll: ScrollView
     private lateinit var content: LinearLayout
@@ -1432,6 +1433,16 @@ class MainActivity : Activity() {
         previewBox = FrameLayout(this)
         wrap.addView(previewBox, FrameLayout.LayoutParams(MP, dp(150)))
         content.addView(wrap, lp())
+        val previewModes = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        listOf("S · 2×2","M · 4×2","L · 4×4").forEachIndexed { index,label ->
+            previewModes.addView(btn(label,index==previewMode,true) {
+                previewMode=index
+                val height=when(index){0->112;1->150;else->220}
+                previewBox.layoutParams=FrameLayout.LayoutParams(MP,dp(height))
+                refreshPreview()
+            },lp(0,WC,1f).apply { if(index<2) marginEnd=dp(6) })
+        }
+        content.addView(previewModes,lp().apply { topMargin=dp(8) })
         content.addView(
             tv("Так виджет выглядит на рабочем столе — кнопки внутри предпросмотра работают по-настоящему.", 11.5f, C_DIM).apply {
                 setPadding(dp(4), dp(8), dp(4), 0)
@@ -1767,7 +1778,12 @@ class MainActivity : Activity() {
 
     private fun refreshPreview() {
         val state = ScheduleEngine.compute(this)
-        val rv = WidgetRenderer.build(this, state)
+        val layout=when(previewMode) {
+            0 -> R.layout.widget_schedule_compact
+            2 -> R.layout.widget_schedule_large
+            else -> R.layout.widget_schedule
+        }
+        val rv = WidgetRenderer.build(this, state, previewMode==0, layout)
         val v = rv.apply(this, previewBox)
         previewBox.removeAllViews()
         previewBox.addView(v, FrameLayout.LayoutParams(MP, MP))
