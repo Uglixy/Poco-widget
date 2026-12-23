@@ -1083,7 +1083,7 @@ class ScheduleWidgetProvider:AppWidgetProvider() {
      val variants=mapOf(
       SizeF(250f,120f) to WidgetRenderer.build(context,state,false),
       SizeF(110f,110f) to WidgetRenderer.build(context,state,true)
-     )
+     ).toMutableMap()
      manager.updateAppWidget(id,android.widget.RemoteViews(variants))
     } else {
      val opts=manager.getAppWidgetOptions(id)
