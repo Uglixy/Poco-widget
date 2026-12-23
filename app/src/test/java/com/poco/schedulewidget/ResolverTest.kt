@@ -46,6 +46,20 @@ class ResolverTest {
         )
     }
 
+    @Test fun cancelledFirstLessonMovesWidgetToSecondLesson() {
+        val cancelled = listOf(
+            Lesson("✕ Физика", "", 510, 555),
+            Lesson("Алгебра", "", 565, 610)
+        )
+        val beforeSecond = Resolver.resolve(listOf(cancelled) + List(6) { emptyList<Lesson>() }, 0, 9 * 3600)
+        assertEquals(Phase.BEFORE, beforeSecond.phase)
+        assertEquals(1, beforeSecond.current)
+        assertEquals((565 - 540) * 60L, beforeSecond.left)
+        val inSecond = Resolver.resolve(listOf(cancelled) + List(6) { emptyList<Lesson>() }, 0, 9 * 3600 + 25 * 60)
+        assertEquals(Phase.LESSON, inSecond.phase)
+        assertEquals(1, inSecond.current)
+    }
+
     @Test fun empty() {
         assertEquals(Phase.EMPTY, Resolver.resolve(List(7) { emptyList<Lesson>() }, 0, 0).phase)
     }
