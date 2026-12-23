@@ -176,10 +176,12 @@ class WidgetPainter(private val context: Context) {
         var y = top
         for (i in from until from + count) {
             val lesson = st.lessons[i]
-            val s = Subjects.find(lesson.subject)
-            val a = if (i < st.current && !st.otherDay) .42f else 1f
+            val cancelled = lesson.subject.startsWith("✕ ")
+            val cleanSubject = lesson.subject.removePrefix("✕ ").trim()
+            val s = Subjects.find(cleanSubject)
+            val a = if (cancelled) .34f else if (i < st.current && !st.otherDay) .42f else 1f
             val cy = y + 16.5f
-            if (i == st.current) card(l, y, r, y + 33, 12f, alpha(accent, .22f))
+            if (i == st.current && !cancelled) card(l, y, r, y + 33, 12f, alpha(accent, .22f))
             var x = l + 8
             if (full) {
                 line("${i + 1}", x, cy, 14f, 11f, regular, alpha(dim, .58f * a))
@@ -197,7 +199,13 @@ class WidgetPainter(private val context: Context) {
                 lineRight(hhmm(lesson.start), right, cy, 40f, 11f, regular, alpha(dim, .58f * a))
                 right -= 44
             }
-            line(if (full) s.name else s.short, x, cy, right - x, 13f, semi, alpha(text, a))
+            val label = if (full) s.name else s.short
+            line(label, x, cy, right - x, 13f, semi, alpha(text, a))
+            if (cancelled) {
+                fill.color = alpha(text, .55f)
+                val width = min(right - x, textPaint(semi, 13f, text, 0f).measureText(label))
+                cv.drawLine(x, cy, x + width, cy, fill)
+            }
             y += 33
         }
         if (count < n) {
@@ -229,7 +237,11 @@ class WidgetPainter(private val context: Context) {
     private fun caption() = when (st.phase) {
         Phase.LESSON -> "до конца"
         Phase.BREAK -> "до начала"
-        Phase.BEFORE, Phase.NIGHT -> if (st.phase == Phase.NIGHT && st.left != null) "сон ~ ${((st.left - 2700).coerceAtLeast(0) / 3600)} ч" else if (st.current == 1 && st.lessons.firstOrNull()?.subject?.startsWith("✕ ") == true) "Можно поспать · начало в ${st.main?.let { hhmm(it.start) }.orEmpty()}" else "до урока"
+        Phase.BEFORE, Phase.NIGHT -> if (st.current == 1 && st.lessons.firstOrNull()?.subject?.startsWith("✕ ") == true) "Можно поспать · начало в ${st.main?.let { hhmm(it.start) }.orEmpty()}" else if (st.phase == Phase.NIGHT && st.left != null) {
+            val sleep = ((st.left - 2700).coerceAtLeast(0) / 3600)
+            val tomorrow = Schedule.lessons(context, (st.day + 1) % 7)
+            "сон ~${sleep}ч · завтра ${tomorrow.size} уроков" + if (tomorrow.any { Subjects.find(it.subject).name == "Физкультура" }) " · форма" else ""
+        } else "до урока"
         Phase.DONE -> if (st.tomorrow) "начало завтра" else "начало"
         else -> "начало · " + Schedule.DAY_SHORT[st.day]
     }
@@ -258,7 +270,9 @@ class WidgetPainter(private val context: Context) {
         val gp = textPaint(Typeface.DEFAULT, 12f, text, 0f)
         cv.drawText(glyph, l, cy + 4f, gp)
         val day = if (st.phase == Phase.DAYOFF) "ВС" else Schedule.DAY_SHORT[st.day]
-        lineRight(day, r, cy, 30f, 11f, bold, dim)
+        val vacation = VacationDate.days(context)
+        val dayText = if (vacation != null) "$day · до каникул: $vacation дн." else day
+        lineRight(dayText, r, cy, if (vacation != null) 118f else 30f, if (vacation != null) 9f else 11f, bold, dim)
         val statusColor = if ((st.phase == Phase.LESSON || st.phase == Phase.BREAK) && (st.left ?: Long.MAX_VALUE) <= 120) accent else accent
         line(status(), l + 17, cy, r - l - 47, 11f, bold, statusColor, .08f)
     }
@@ -280,7 +294,8 @@ class WidgetPainter(private val context: Context) {
     }
 
     private fun timer(x: Float, top: Float, size: Float): Float {
-        val p = textPaint(Typeface.DEFAULT_BOLD, size, text, 0f)
+        val urgent = (st.phase == Phase.LESSON || st.phase == Phase.BREAK) && (st.left ?: Long.MAX_VALUE) <= 120
+        val p = textPaint(Typeface.DEFAULT_BOLD, size, if (urgent) Color.rgb(0xFF,0x6B,0x4A) else text, 0f)
         val left = st.left
         if (left == null) {
             val value = st.main?.let { hhmm(it.start) }.orEmpty()
