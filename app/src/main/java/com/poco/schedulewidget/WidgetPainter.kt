@@ -152,6 +152,12 @@ class WidgetPainter(private val context: Context) {
             val s = Subjects.find(clean)
             iconBox(px + 8, y + 7, 17f, clean, accent)
             line(s.short, px + 31, y + 8, pr - px - 39, 13f, semi, alpha(text, if (cancelled) .36f else 1f))
+            if (cancelled) {
+                val strike = textPaint(semi, 13f, text, 0f)
+                val width = min(pr - px - 39, strike.measureText(s.short))
+                fill.color = alpha(text, .48f)
+                cv.drawLine(px + 31, y + 8, px + 31 + width, y + 8, fill)
+            }
             line(listOfNotNull(hhmm(lesson.start).takeIf { look.time }, lesson.room.takeIf { look.room && it.isNotBlank() })
                 .joinToString(" · "), px + 31, y + 23, pr - px - 39, 11f, regular, dim)
         }
