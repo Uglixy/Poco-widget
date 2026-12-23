@@ -393,7 +393,7 @@ EOF
 # Liquid Glass icons: 48x48 vectors, colored glass body and upper-left specular highlight.
 write_icon() {
   local name="$1" color="$2" path="$3"
-  cat > "app/src/main/res/drawable/\${name}.xml" <<ICON
+  cat > "app/src/main/res/drawable/${name}.xml" <<ICON
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
  <path android:pathData="$path" android:fillColor="$color" android:strokeColor="#CCFFFFFF" android:strokeWidth="0.9" android:strokeLineJoin="round" android:strokeLineCap="round"/>
@@ -832,8 +832,8 @@ object ScheduleEngine {
    val last=bells.getOrNull((ls.size-1).coerceAtLeast(0))
    return make("ПЛАН УРОКОВ",R.drawable.ic_status_book,target,ls.firstOrNull()?:"Уроков нет",
     if(ls.isEmpty())RingMode.EMPTY else RingMode.PLAN,1f,ls.size.toString(),"ур.",
-    if(ls.isNotEmpty()&&bells.isNotEmpty()) "\${bells.first().startText} – \${last?.endText?:bells.first().endText}" else "Нет звонков",
-    "Всего уроков: \${ls.size}",rows(ls))
+    if(ls.isNotEmpty()&&bells.isNotEmpty()) "${bells.first().startText} – ${last?.endText?:bells.first().endText}" else "Нет звонков",
+    "Всего уроков: ${ls.size}",rows(ls))
   }
 
   // Приоритет 1: воскресенье и каникулы. Суббота остаётся учебным днём.
@@ -841,7 +841,7 @@ object ScheduleEngine {
   if(date.dayOfWeek.value==7||holiday) {
    val target=nextTarget(); val ls=ScheduleRepo.lessons(context,idx(target)); val inf=first(target)
    return make(if(holiday)"КАНИКУЛЫ" else "ВЫХОДНОЙ",R.drawable.ic_palm,target,ls.firstOrNull()?:"Уроков нет",
-    center=ls.size.toString(),sub="ур.",time=inf.first,next="Первый · \${inf.second}",list=rows(ls))
+    center=ls.size.toString(),sub="ур.",time=inf.first,next="Первый · ${inf.second}",list=rows(ls))
   }
 
   val today=idx(date); val lessons=ScheduleRepo.lessons(context,today)
@@ -852,8 +852,8 @@ object ScheduleEngine {
    val (name,b)=p
    if(minute>=b.start&&minute<b.end) {
     val left=ceil(b.end-(minute+now.second/60f)).toInt().coerceAtLeast(0); val following=pairs.getOrNull(i+1)
-    val time=following?.let { "\${it.second.startText} – \${it.second.endText}" }?:b.endText
-    val label=following?.let { "Далее · \${it.first}" }?:"Урок \${i+1} · $name"
+    val time=following?.let { "${it.second.startText} – ${it.second.endText}" }?:b.endText
+    val label=following?.let { "Далее · ${it.first}" }?:"Урок ${i+1} · $name"
     return make("ИДЁТ УРОК",R.drawable.ic_status_book,date,name,RingMode.PROGRESS,
      ((minute-b.start)/(b.end-b.start).toFloat()).coerceIn(0f,1f),left.toString(),"мин",time,label,rows(lessons,i,i),true)
    }
@@ -862,7 +862,7 @@ object ScheduleEngine {
     val left=ceil(following.second.start-(minute+now.second/60f)).toInt().coerceAtLeast(0)
     return make("ПЕРЕМЕНА",R.drawable.ic_bolt,date,following.first,RingMode.PROGRESS,
      ((minute-b.end)/(following.second.start-b.end).toFloat()).coerceIn(0f,1f),left.toString(),"мин",
-     "\${following.second.startText} – \${following.second.endText}","Следующий · \${following.first}",rows(lessons,i+1,i+1),true)
+     "${following.second.startText} – ${following.second.endText}","Следующий · ${following.first}",rows(lessons,i+1,i+1),true)
    }
   }
 
@@ -870,14 +870,14 @@ object ScheduleEngine {
   if(date.dayOfWeek.value==5&&minute>=1080&&minute<1380) {
    val target=nextTarget(); val ls=ScheduleRepo.lessons(context,idx(target)); val inf=first(target)
    return make("ВЕЧЕР ПЯТНИЦЫ",R.drawable.ic_palm,target,ls.firstOrNull()?:"Уроков нет",
-    RingMode.DONE,time=inf.first,next="Первый · \${inf.second}",list=rows(ls))
+    RingMode.DONE,time=inf.first,next="Первый · ${inf.second}",list=rows(ls))
   }
 
   // Приоритет 5: ночь. После полуночи показываем расписание сегодняшнего учебного дня.
   if(night) {
    val target=nightTarget(); val ls=ScheduleRepo.lessons(context,idx(target)); val inf=first(target)
    return make("НОЧЬ",R.drawable.ic_moon,target,ls.firstOrNull()?:"Уроков нет",
-    center=ls.size.toString(),sub="ур.",time=inf.first,next="Первый · \${inf.second}",list=rows(ls))
+    center=ls.size.toString(),sub="ур.",time=inf.first,next="Первый · ${inf.second}",list=rows(ls))
   }
 
   // Приоритет 6: утро от 05:00 до первого звонка.
@@ -886,14 +886,14 @@ object ScheduleEngine {
    val left=ceil(firstPair.second.start-(minute+now.second/60f)).toInt().coerceAtLeast(0)
    return make("УТРО",R.drawable.ic_sun,date,firstPair.first,RingMode.PROGRESS,
     (1f-left/60f).coerceIn(.03f,1f),left.toString(),"мин",
-    "\${firstPair.second.startText} – \${firstPair.second.endText}","Первый · \${firstPair.first}",rows(lessons,0),true)
+    "${firstPair.second.startText} – ${firstPair.second.endText}","Первый · ${firstPair.first}",rows(lessons,0),true)
   }
 
   // Приоритет 7: после уроков — следующий учебный день.
   val target=nextTarget(); val ls=ScheduleRepo.lessons(context,idx(target)); val inf=first(target)
   return make("ПОСЛЕ УРОКОВ",R.drawable.ic_headphones,target,ls.firstOrNull()?:"Уроков нет",
    if(lessons.isEmpty())RingMode.EMPTY else RingMode.DONE,time=inf.first,
-   next="Первый · \${inf.second}",list=rows(ls))
+   next="Первый · ${inf.second}",list=rows(ls))
  }
 }
 EOF
@@ -983,7 +983,7 @@ object WidgetRenderer {
     val row=RemoteViews(context.packageName,R.layout.widget_lesson_row)
     row.setImageViewResource(R.id.lesson_icon,item.icon)
     row.setInt(R.id.lesson_icon,"setColorFilter",item.color)
-    row.setTextViewText(R.id.lesson_name,"\${i+1}. \${SubjectConfig.shortName(item.name)}")
+    row.setTextViewText(R.id.lesson_name,"${i+1}. ${SubjectConfig.shortName(item.name)}")
     row.setTextColor(R.id.lesson_name,if(item.active)item.color else if(item.past)Palette.PAST else Palette.TEXT)
     if(item.past)row.setInt(R.id.lesson_name,"setPaintFlags",Paint.STRIKE_THRU_TEXT_FLAG)
     rv.addView(R.id.lessons_container,row)
