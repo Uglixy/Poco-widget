@@ -322,7 +322,12 @@ class WidgetPainter(private val context: Context) {
                 i < st.current && !st.otherDay -> alpha(accent, .45f)
                 else -> alpha(text, if (look.style == Look.LIGHT) .12f else .14f)
             }
-            card(x, y, x + w, y + 5, 2.5f, color)
+            if (st.phase == Phase.DAYOFF) {
+                fill.shader = LinearGradient(x, y, x + w, y + 5,
+                    intArrayOf(Color.rgb(0xFF,0xE6,0x9A), Color.rgb(0xFF,0xB8,0x3D)), null, Shader.TileMode.CLAMP)
+                cv.drawRoundRect(RectF(x, y, x + w, y + 5), 2.5f, 2.5f, fill)
+                fill.shader = null
+            } else card(x, y, x + w, y + 5, 2.5f, color)
             x += w + gap
         }
     }
