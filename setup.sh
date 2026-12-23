@@ -532,4 +532,14 @@ cat > app/src/main/res/layout/widget_schedule_compact.xml <<'EOF'
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                andr
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Расписание"
+                    android:textColor="#FFFFFF"
+                    android:textSize="16sp"
+                    android:textStyle="bold"/>
+        </LinearLayout>
+    </FrameLayout>
+</FrameLayout>
+EOF
