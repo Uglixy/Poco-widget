@@ -277,7 +277,7 @@ cat > app/src/main/res/layout/widget_schedule.xml <<'EOF'
    </LinearLayout>
   </LinearLayout>
  </RelativeLayout>
- <RelativeLayout android:layout_width="126dp" android:layout_height="match_parent" android:layout_marginStart="8dp">
+ <RelativeLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="0.78" android:layout_marginStart="12dp">
   <TextView android:id="@+id/day" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_alignParentTop="true"
    android:layout_alignParentStart="true" android:text="ПН" android:textColor="#8B93A7" android:textSize="11sp" android:textStyle="bold" android:letterSpacing="0.12"/>
   <TextView android:id="@+id/btn_next_day" android:layout_width="22dp" android:layout_height="22dp" android:layout_alignParentTop="true"
