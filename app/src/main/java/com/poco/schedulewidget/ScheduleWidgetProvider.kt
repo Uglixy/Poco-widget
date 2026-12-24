@@ -102,6 +102,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 v.setTextViewTextSize(R.id.timer, TypedValue.COMPLEX_UNIT_DIP, t.size)
                 v.setTextColor(R.id.timer, t.color)
                 if (state.manualVacation) {
+                    v.setChronometer(R.id.timer, SystemClock.elapsedRealtime(), null, false)
                     v.setTextViewText(R.id.timer, "Каникулы!")
                 } else {
                     v.setChronometer(R.id.timer, SystemClock.elapsedRealtime() + left!! * 1000, null, true)
