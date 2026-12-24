@@ -762,6 +762,11 @@ class MainActivity : Activity() {
             Schedule.prefs(this).edit().putBoolean("focus_tomorrow", it).apply()
             saved()
         })
+        widget.addView(toggleItem("Режим каникул", "Специальное оформление виджета на время каникул",
+            Schedule.prefs(this).getBoolean("manual_vacation", false)) { enabled ->
+            Schedule.prefs(this).edit().putBoolean("manual_vacation", enabled).apply()
+            saved()
+        })
         root.addView(widget)
 
         root.addView(section("РАСПИСАНИЕ"), lp(top = 16))
