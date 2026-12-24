@@ -142,7 +142,8 @@ class WidgetPainter(private val context: Context) {
 
         val px = 16 + leftW + 12
         val pr = w - 16
-        card(px - 1, pv + 2, px - .25f, h - pv - 2, 0f, alpha(text, .16f))
+        if (look.apple) card(px - 1, pv + 2, px - .25f, h - pv - 2, 0f, alpha(text, .16f))
+        else card(px, pv, pr, h - pv, 18f, alpha(text, if (look.style == Look.LIGHT) .055f else .07f))
         line(if (st.otherDay) dayLabel() else "ДАЛЬШЕ", px + 10, pv + 16, pr - px - 20, 10f, bold, dim, .1f)
 
         val top = pv + 27
@@ -407,11 +408,12 @@ class WidgetPainter(private val context: Context) {
     }
 
     private fun background(w: Float, h: Float, raw: Int) {
-        val clip = Path().apply { addRoundRect(RectF(0f, 0f, w, h), 24f, 24f, Path.Direction.CW) }
+        val corner = if (look.apple) 24f else 28f
+        val clip = Path().apply { addRoundRect(RectF(0f, 0f, w, h), corner, corner, Path.Direction.CW) }
         val base = when (look.style) {
-            Look.LIGHT -> Color.WHITE
+            Look.LIGHT -> if (look.apple) Color.WHITE else Color.rgb(0xF6, 0xF6, 0xF9)
             Look.GRADIENT -> Color.rgb(0x14, 0x16, 0x20)
-            else -> Color.rgb(0x1C, 0x1C, 0x1E)
+            else -> if (look.apple) Color.rgb(0x1C, 0x1C, 0x1E) else Color.rgb(0x13, 0x15, 0x1C)
         }
         fill.shader = null
         fill.color = base
@@ -425,7 +427,8 @@ class WidgetPainter(private val context: Context) {
             LinearGradient(w / 2 - dx * len, h / 2 - dy * len, w / 2 + dx * len, h / 2 + dy * len,
                 intArrayOf(alpha(raw, .62f), alpha(raw, .20f), alpha(raw, 0f)), floatArrayOf(0f, .55f, 1f), Shader.TileMode.CLAMP)
         } else {
-            val strength = if (look.style == Look.LIGHT) .05f else .08f
+            val strength = if (look.apple) { if (look.style == Look.LIGHT) .05f else .08f }
+                else { if (look.style == Look.LIGHT) .24f else .30f }
             RadialGradient(w, 0f, max(w, h) * 1.05f,
                 intArrayOf(alpha(raw, strength), alpha(raw, 0f)), floatArrayOf(0f, .62f), Shader.TileMode.CLAMP)
         }

@@ -125,6 +125,7 @@ class Pager(context: Context) : ViewGroup(context) {
 class Toggle(context: Context, private var checked: Boolean, private var accent: Int, private val onChange: (Boolean) -> Unit) : View(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var knob = if (checked) 1f else 0f
+    private val ios = Look.load(context).apple
 
     fun setAccent(color: Int) { accent = color; invalidate() }
 
@@ -141,14 +142,16 @@ class Toggle(context: Context, private var checked: Boolean, private var accent:
 
     fun toggle() = set(!checked, true)
 
-    override fun onMeasure(w: Int, h: Int) = setMeasuredDimension(context.dp(51), context.dp(31))
+    override fun onMeasure(w: Int, h: Int) = setMeasuredDimension(context.dp(if (ios) 51 else 46), context.dp(if (ios) 31 else 28))
 
     override fun onDraw(c: Canvas) {
         val d = context.dens
-        paint.color = if (checked) accent else Color.rgb(0x39, 0x39, 0x3D)
-        c.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), 15.5f * d, 15.5f * d, paint)
+        paint.color = if (checked) accent else if (ios) Color.rgb(0x39, 0x39, 0x3D) else Color.rgb(0x2A, 0x2D, 0x38)
+        val half = height / 2f
+        c.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), half, half, paint)
         paint.color = Color.WHITE
-        c.drawCircle((15.5f + 20 * knob) * d, 15.5f * d, 13.5f * d, paint)
+        if (ios) c.drawCircle((15.5f + 20 * knob) * d, half, 13.5f * d, paint)
+        else c.drawCircle((14 + 18 * knob) * d, half, 11 * d, paint)
     }
 }
 

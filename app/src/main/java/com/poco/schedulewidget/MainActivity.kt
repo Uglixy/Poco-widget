@@ -46,10 +46,12 @@ import java.time.LocalDate
 private const val MP = ViewGroup.LayoutParams.MATCH_PARENT
 private const val WC = ViewGroup.LayoutParams.WRAP_CONTENT
 
-private val BG = Color.BLACK
-private val CARD = Color.rgb(0x1C, 0x1C, 0x1E)
-private val CHIP = Color.rgb(0x2C, 0x2C, 0x2E)
-private val DIM = Color.rgb(0x8E, 0x8E, 0x93)
+/** Выбранный дизайн: Apple или обычный. */
+private var ios = true
+private val BG get() = if (ios) Color.BLACK else Color.rgb(0x07, 0x08, 0x0B)
+private val CARD get() = if (ios) Color.rgb(0x1C, 0x1C, 0x1E) else Color.rgb(0x13, 0x15, 0x1C)
+private val CHIP get() = if (ios) Color.rgb(0x2C, 0x2C, 0x2E) else Color.rgb(0x1A, 0x1C, 0x25)
+private val DIM get() = if (ios) Color.rgb(0x8E, 0x8E, 0x93) else Color.rgb(0x8A, 0x8F, 0xA3)
 
 class MainActivity : Activity() {
     private lateinit var pager: Pager
@@ -85,6 +87,7 @@ class MainActivity : Activity() {
     override fun onCreate(saved: Bundle?) {
         super.onCreate(saved)
         look = Look.load(this)
+        ios = look.apple
         day = (LocalDate.now().dayOfWeek.value - 1).let { if (it > 5) 0 else it }
         week = Schedule.weekOf(this, dateOf(day))
         edgeToEdge()
@@ -121,6 +124,13 @@ class MainActivity : Activity() {
         setContentView(root)
         applyInsets()
         rebuild()
+        val page = saved?.getInt("page") ?: 0
+        if (page != 0) pager.post { pager.go(page) }
+    }
+
+    override fun onSaveInstanceState(out: Bundle) {
+        super.onSaveInstanceState(out)
+        out.putInt("page", pager.page)
     }
 
     @Suppress("DEPRECATION")
@@ -178,6 +188,14 @@ class MainActivity : Activity() {
         if (push) ScheduleWidgetProvider.updateAll(this)
     }
 
+    private fun switchDesign(apple: Boolean) {
+        if (apple == look.apple) return
+        // Свой цвет не трогаем, меняем только стандартный.
+        val accent = if (look.accent == Look.defaultAccent(look.apple)) Look.defaultAccent(apple) else look.accent
+        change(look.copy(apple = apple, accent = accent))
+        handler.post { recreate() }
+    }
+
     private fun rebuild() {
         for (i in 0..2) {
             val keep = pages[i]!!.scrollY
@@ -209,11 +227,11 @@ class MainActivity : Activity() {
     private fun lp(w: Int = MP, h: Int = WC, weight: Float = 0f, top: Int = 0, left: Int = 0) =
         LinearLayout.LayoutParams(w, h, weight).apply { setMargins(dp(left), dp(top), 0, 0) }
 
-    private fun card(padding: Int = 0) = column().apply {
-        background = round(CARD, 14)
+    private fun card(padding: Int = if (ios) 0 else 6) = column().apply {
+        background = round(CARD, if (ios) 14 else 24)
         clipToOutline = true
         setPadding(dp(padding), dp(padding), dp(padding), dp(padding))
-        if (padding == 0) {
+        if (ios && padding == 0) {
             // Тонкие разделители с отступом слева, как в iOS.
             dividerDrawable = InsetDrawable(GradientDrawable().apply {
                 setColor(Color.rgb(0x38, 0x38, 0x3A))
@@ -223,17 +241,18 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun title(value: String) = text(value, 34f, face = display).apply { letterSpacing = -.025f }
+    private fun title(value: String) = text(value, if (ios) 34f else 30f, face = display).apply { letterSpacing = -.022f }
 
-    private fun section(value: String) = text(value, 13f, DIM, regular).apply {
-        setPadding(dp(16), 0, 0, dp(8))
+    private fun section(value: String) = text(value, if (ios) 13f else 12f, DIM, if (ios) regular else bold).apply {
+        if (!ios) letterSpacing = .08f
+        setPadding(dp(if (ios) 16 else 8), 0, 0, dp(8))
     }
 
-    private fun bigButton(value: String, onClick: () -> Unit) = text(value, 17f, face = semi).apply {
+    private fun bigButton(value: String, onClick: () -> Unit) = text(value, if (ios) 17f else 15f, face = if (ios) semi else bold).apply {
         gravity = Gravity.CENTER
         setPadding(dp(12), dp(17), dp(12), dp(17))
         tint {
-            background = round(it, 14)
+            background = round(it, if (ios) 14 else 18)
             setTextColor(on(it))
         }
         pressable(onClick)
@@ -244,7 +263,7 @@ class MainActivity : Activity() {
     private fun chips(labels: List<String>, selected: Int, radius: Int = 14, onSelect: (Int) -> Unit) = row().apply {
         var current = selected
         // Обычные переключатели выглядят как сегменты iOS, дни — как кружки календаря.
-        val segmented = radius != 16
+        val segmented = ios && radius != 16
         if (segmented) {
             background = round(CARD, 10)
             setPadding(dp(2), dp(2), dp(2), dp(2))
@@ -253,7 +272,8 @@ class MainActivity : Activity() {
             text(label, 13f, face = bold).apply {
                 gravity = Gravity.CENTER
                 maxLines = 1
-                setPadding(0, dp(if (segmented) 8 else 12), 0, dp(if (segmented) 8 else 12))
+                val py = dp(if (segmented) 8 else if (ios) 12 else 13)
+                setPadding(0, py, 0, py)
             }.also { addView(it, lp(0, WC, 1f, left = if (i == 0 || segmented) 0 else 6)) }
         }
         tint { a ->
@@ -261,9 +281,12 @@ class MainActivity : Activity() {
                 if (segmented) {
                     v.background = round(if (i == current) Color.rgb(0x63, 0x63, 0x66) else Color.TRANSPARENT, 8)
                     v.setTextColor(Color.WHITE)
-                } else {
+                } else if (ios) {
                     v.background = round(if (i == current) a else Color.TRANSPARENT, 20)
                     v.setTextColor(if (i == current) on(a) else DIM)
+                } else {
+                    v.background = round(if (i == current) a else CHIP, radius)
+                    v.setTextColor(if (i == current) on(a) else if (radius == 16) DIM else Color.WHITE)
                 }
             }
         }
@@ -272,10 +295,12 @@ class MainActivity : Activity() {
     }
 
     private fun item(title: String, sub: String? = null, trailing: View? = null, onClick: () -> Unit) = row().apply {
-        minimumHeight = dp(52)
-        setPadding(dp(16), dp(10), dp(16), dp(10))
+        minimumHeight = dp(if (ios) 52 else 56)
+        val px = dp(if (ios) 16 else 10)
+        val py = dp(if (ios) 10 else 8)
+        setPadding(px, py, px, py)
         val texts = column()
-        texts.addView(text(title, 16f, face = regular))
+        texts.addView(text(title, if (ios) 16f else 15f, face = if (ios) regular else semi))
         if (sub != null) texts.addView(text(sub, 12f, DIM, regular), lp(top = 3))
         addView(texts, lp(0, WC, 1f))
         if (trailing != null) addView(trailing, lp(WC, WC, left = 10))
@@ -398,18 +423,19 @@ class MainActivity : Activity() {
             line.addView(value("${i + 1}"))
             val current = state.phase == Phase.LESSON && isToday && state.current == i
             // Фон непрозрачный, чтобы кнопки свайпа не просвечивали.
-            line.background = round(CARD, 0)
-            if (current) tint { line.background = round(mix(it, CARD, .18f), 0) }
+            val corner = if (ios) 0 else 18
+            line.background = round(CARD, corner)
+            if (current) tint { line.background = round(mix(it, CARD, if (ios) .18f else .2f), corner) }
             if (lesson.cancelled) { texts.alpha = .45f; icon.alpha = .45f }
             val view: View = if (isToday) {
                 val actions = row()
                 fun action(label: String, color: Int, onClick: () -> Unit) {
                     val b = text(label, 12f, color, bold).apply {
                         gravity = Gravity.CENTER
-                        background = round(mix(color, CARD, .22f), 0)
+                        background = if (ios) round(mix(color, CARD, .22f), 0) else round(alpha(color, .16f), 14)
                         setOnClickListener { onClick() }
                     }
-                    actions.addView(b, lp(dp(92), MP))
+                    actions.addView(b, lp(dp(92), MP, left = if (ios) 0 else 6))
                 }
                 action(if (lesson.cancelled) "Вернуть" else "Отменить\nсегодня", Color.rgb(0xFF, 0x6B, 0x4A)) {
                     Schedule.setCancelled(this, date, lesson.start, !lesson.cancelled)
@@ -685,6 +711,9 @@ class MainActivity : Activity() {
     private fun settingsPage(root: LinearLayout) {
         root.addView(title("Настройки"))
 
+        root.addView(section("ДИЗАЙН"), lp(top = 16))
+        root.addView(chips(listOf("Apple", "Обычный"), if (look.apple) 0 else 1) { switchDesign(it == 0) })
+
         root.addView(section("УВЕДОМЛЕНИЯ"), lp(top = 16))
         val notify = card()
         notify.addView(toggleItem("Напоминать об уроке", "Перед началом", Reminder.enabled(this)) { on ->
@@ -747,9 +776,9 @@ class MainActivity : Activity() {
         root.addView(text("Сбросить оформление", 14f, DIM, bold).apply {
             gravity = Gravity.CENTER
             setPadding(0, dp(20), 0, dp(8))
-            pressable { change(Look()); rebuild() }
+            pressable { change(Look(accent = Look.defaultAccent(look.apple), apple = look.apple)); rebuild() }
         })
-        root.addView(text("Версия 2.2", 12f, DIM, regular).apply { gravity = Gravity.CENTER })
+        root.addView(text("Версия 2.3", 12f, DIM, regular).apply { gravity = Gravity.CENTER })
     }
 
     private fun pickHoliday() {
