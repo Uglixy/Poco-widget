@@ -325,24 +325,14 @@ class WidgetPainter(private val context: Context) {
             else -> "☕"
         }
         val pulse = if (st.phase == Phase.LESSON) (0.86f + 0.14f * kotlin.math.sin(System.currentTimeMillis() / 360.0).toFloat()) else 1f
-        fill.shader = RadialGradient(l + 7f, cy, 12f,
-            intArrayOf(alpha(accent, .62f * pulse), alpha(accent, .08f * pulse), alpha(accent, 0f)),
-            floatArrayOf(0f, .72f, 1f), Shader.TileMode.CLAMP)
-        cv.drawCircle(l + 7f, cy, 10f, fill)
-        fill.shader = null
-        fill.color = alpha(Color.BLACK, .18f)
-        cv.drawCircle(l + 7f, cy + 1.5f, 6.5f, fill)
-        if (st.phase == Phase.NIGHT && !st.manualVacation) {
-            val nightIcon = context.getDrawable(R.drawable.sub_noch)?.mutate()
-            if (nightIcon != null) {
-                val iconSize = 15f
-                val left = (l + 7f - iconSize / 2f).toInt()
-                val top = (cy - iconSize / 2f).toInt()
-                nightIcon.alpha = (255 * pulse).toInt()
-                nightIcon.setBounds(left, top, left + iconSize.toInt(), top + iconSize.toInt())
-                nightIcon.draw(cv)
-            }
-        } else {
+        if (st.phase != Phase.NIGHT || st.manualVacation) {
+            fill.shader = RadialGradient(l + 7f, cy, 12f,
+                intArrayOf(alpha(accent, .62f * pulse), alpha(accent, .08f * pulse), alpha(accent, 0f)),
+                floatArrayOf(0f, .72f, 1f), Shader.TileMode.CLAMP)
+            cv.drawCircle(l + 7f, cy, 10f, fill)
+            fill.shader = null
+            fill.color = alpha(Color.BLACK, .18f)
+            cv.drawCircle(l + 7f, cy + 1.5f, 6.5f, fill)
             val gp = textPaint(Typeface.DEFAULT, 12f, text, 0f).apply {
                 setShadowLayer(2.5f, 0f, 1.2f, alpha(Color.BLACK, .45f))
                 alpha = (255 * pulse).toInt()
