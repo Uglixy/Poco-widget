@@ -7,9 +7,20 @@ enum class Phase { LESSON, BREAK, BEFORE, NIGHT, DONE, DAYOFF, EMPTY }
  * @param current номер показанного урока в списке (с нуля)
  * @param left    секунд до конца урока / начала; null — таймер не нужен
  */
+object VacationSeason {
+    const val SUMMER = 0
+    const val AUTUMN = 1
+    const val WINTER = 2
+    const val SPRING = 3
+
+    val labels = listOf("Летние", "Осенние", "Зимние", "Весенние")
+}
+
 data class State(
     val phase: Phase, val day: Int, val lessons: List<Lesson>,
-    val current: Int, val left: Long?, val tomorrow: Boolean = false, val manualVacation: Boolean = false
+    val current: Int, val left: Long?, val tomorrow: Boolean = false,
+    val manualVacation: Boolean = false,
+    val vacationSeason: Int = VacationSeason.SUMMER
 ) {
     val main: Lesson? get() = lessons.getOrNull(current)
     /** Показаны уроки не сегодняшнего дня. */
