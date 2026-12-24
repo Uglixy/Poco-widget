@@ -9,6 +9,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - name: Inspect custom subject icon pack
+        run: |
+          unzip -l screenshots/icons.zip
+          echo "---- archive paths ----"
+          unzip -Z1 screenshots/icons.zip
       - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v6.5.0
