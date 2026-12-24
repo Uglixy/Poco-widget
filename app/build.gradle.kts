@@ -9,8 +9,8 @@ android {
         applicationId = "com.poco.schedulewidget"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "2.0"
+        versionCode = 3
+        versionName = "2.1"
     }
     // Постоянный ключ: новые сборки ставятся поверх старых, данные не теряются.
     signingConfigs {

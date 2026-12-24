@@ -21,7 +21,10 @@ import kotlin.math.sin
 /** Куда поставить тикающий таймер (dp). */
 data class TimerSpot(val x: Float, val top: Float, val size: Float, val color: Int)
 
-class Painted(val bitmap: Bitmap, val timer: TimerSpot?)
+/** Куда поставить пульсирующий индикатор урока (dp). */
+data class PulseSpot(val x: Float, val top: Float, val hot: Boolean)
+
+class Painted(val bitmap: Bitmap, val timer: TimerSpot?, val pulse: PulseSpot?)
 
 /**
  * Рисует виджет целиком под точный размер. Один и тот же код для рабочего стола
@@ -41,6 +44,8 @@ class WidgetPainter(private val context: Context) {
     private var dim = 0
     private var spot: TimerSpot? = null
     private var timerText: String? = null
+    private var pulse: PulseSpot? = null
+    private var preview = false
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
 
     /**
@@ -52,6 +57,8 @@ class WidgetPainter(private val context: Context) {
         st = state
         this.look = look
         spot = null
+        pulse = null
+        preview = drawTimer
         timerText = if (drawTimer) state.left?.let { format(it) } else null
         val scale = min(density, kotlin.math.sqrt(1_400_000f / (w * h)))
         val bmp = Bitmap.createBitmap(max(1, (w * scale).toInt()), max(1, (h * scale).toInt()), Bitmap.Config.ARGB_8888)
@@ -60,7 +67,7 @@ class WidgetPainter(private val context: Context) {
 
         val light = look.style == Look.LIGHT
         val raw = look.accentFor(state.main?.let { Subjects.find(it.subject) })
-        accent = if (light) darken(raw) else raw
+        accent = if (state.hot) HOT else if (light) darken(raw) else raw
         text = if (light) Color.rgb(0x17, 0x18, 0x21) else Color.WHITE
         dim = alpha(text, .58f)
 
@@ -72,7 +79,7 @@ class WidgetPainter(private val context: Context) {
             h >= 250 -> tall(w, h)
             else -> small(0f, 0f, w, h)
         }
-        return Painted(bmp, spot)
+        return Painted(bmp, spot, pulse)
     }
 
     // ---------- размеры ----------
@@ -95,7 +102,7 @@ class WidgetPainter(private val context: Context) {
 
         if (h >= 120) { segments(l, r, bottom - 5); bottom -= 5 + if (tight) 5 else 9 }
         if (h >= 150) {
-            line(caption(), l, bottom - 6.5f, r - l, 11f, regular, dim)
+            line(st.sleep?.let { "сон ${span(it)}" } ?: caption(), l, bottom - 6.5f, r - l, 11f, regular, dim)
             bottom -= 13 + 2
         }
         timer(l, bottom - if (tight) 28 else 34, if (tight) 26f else 32f)
@@ -115,10 +122,13 @@ class WidgetPainter(private val context: Context) {
         val size = if (h < 120) 26f else 32f
         val timerTop = b - size - 2
         val used = timer(l, timerTop, size)
-        line(caption(), l + used + 7, timerTop + size - 7, r - l - used - 7, 11f, regular, dim)
+        val after = st.sleep?.let { "сон ${span(it)}" } ?: caption()
+        line(after, l + used + 7, timerTop + size - 7, r - l - used - 7, 11f, regular, dim)
 
         val metaY = rowTop + icon + 6 + 7
-        if (metaY + 8 <= timerTop) line(meta(), l, metaY, r - l, 11f, regular, dim)
+        val info = st.hint ?: meta()
+        if (metaY + 8 <= timerTop) line(info, l, metaY, r - l, 11f, if (st.hint != null) semi else regular,
+            if (st.hint != null) accent else dim)
     }
 
     private fun medium(w: Float, h: Float) {
@@ -147,10 +157,12 @@ class WidgetPainter(private val context: Context) {
         shown.forEachIndexed { i, lesson ->
             val y = top + slot * i + (slot - 31) / 2
             val s = Subjects.find(lesson.subject)
-            card(px + 10, y + 1, px + 13, y + 30, 1.5f, s.color)
-            line(s.short, px + 21, y + 8, pr - px - 29, 13f, semi, text)
-            line(listOfNotNull(hhmm(lesson.start).takeIf { look.time }, lesson.room.takeIf { look.room && it.isNotBlank() })
-                .joinToString(" · "), px + 21, y + 23, pr - px - 29, 11f, regular, dim)
+            val a = if (lesson.cancelled) .42f else 1f
+            card(px + 10, y + 1, px + 13, y + 30, 1.5f, alpha(s.color, a))
+            line(s.short, px + 21, y + 8, pr - px - 29, 13f, semi, alpha(text, a), strike = lesson.cancelled)
+            val info = if (lesson.cancelled) "отменён" else listOfNotNull(hhmm(lesson.start).takeIf { look.time },
+                lesson.room.takeIf { look.room && it.isNotBlank() }).joinToString(" · ")
+            line(info, px + 21, y + 23, pr - px - 29, 11f, regular, alpha(dim, .58f * a))
         }
     }
 
@@ -176,14 +188,14 @@ class WidgetPainter(private val context: Context) {
         for (i in from until from + count) {
             val lesson = st.lessons[i]
             val s = Subjects.find(lesson.subject)
-            val a = if (i < st.current && !st.otherDay) .42f else 1f
+            val a = if (lesson.cancelled || (i < st.current && !st.otherDay)) .42f else 1f
             val cy = y + 16.5f
             if (i == st.current) card(l, y, r, y + 33, 12f, alpha(accent, .22f))
             var x = l + 8
             if (full) {
                 line("${i + 1}", x, cy, 14f, 11f, regular, alpha(dim, .58f * a))
                 x += 18
-                drawIcon(s.icon, x, cy - 8.5f, 17f, alpha(s.color, a))
+                drawIcon(s.icon, x - 2, cy - 10.5f, 21f, a)
                 x += 26
             }
             var right = r - 9
@@ -196,7 +208,7 @@ class WidgetPainter(private val context: Context) {
                 lineRight(hhmm(lesson.start), right, cy, 40f, 11f, regular, alpha(dim, .58f * a))
                 right -= 44
             }
-            line(if (full) s.name else s.short, x, cy, right - x, 13f, semi, alpha(text, a))
+            line(if (full) s.name else s.short, x, cy, right - x, 13f, semi, alpha(text, a), strike = lesson.cancelled)
             y += 33
         }
         if (count < n) {
@@ -215,7 +227,9 @@ class WidgetPainter(private val context: Context) {
 
     private fun dayLabel() = if (st.tomorrow) "ЗАВТРА" else Schedule.DAY_FULL[st.day].uppercase()
 
-    private fun status() = when (st.phase) {
+    private fun status() = if (st.chill) {
+        if (st.today == 6) "ВОСКРЕСЕНЬЕ · ЧИЛЛ" else "СУББОТА · ЧИЛЛ"
+    } else if (st.sleepy) "МОЖНО ПОСПАТЬ" else when (st.phase) {
         Phase.LESSON -> "СЕЙЧАС УРОК"
         Phase.BREAK -> "ПЕРЕМЕНА"
         Phase.BEFORE -> "СКОРО УРОКИ"
@@ -229,8 +243,12 @@ class WidgetPainter(private val context: Context) {
         Phase.LESSON -> "до конца"
         Phase.BREAK -> "до начала"
         Phase.BEFORE, Phase.NIGHT -> "до урока"
-        Phase.DONE -> if (st.tomorrow) "начало завтра" else "начало"
-        else -> "начало · " + Schedule.DAY_SHORT[st.day]
+        Phase.DONE, Phase.DAYOFF -> when {
+            st.left != null -> "до урока"
+            st.tomorrow -> "начало завтра"
+            else -> "начало · " + Schedule.DAY_SHORT[st.day]
+        }
+        Phase.EMPTY -> ""
     }
 
     private fun meta(): String {
@@ -246,12 +264,35 @@ class WidgetPainter(private val context: Context) {
 
     private fun header(l: Float, r: Float, top: Float) {
         val cy = top + 6.5f
-        fill.shader = null
-        fill.color = accent
-        cv.drawCircle(l + 3, cy, 3f, fill)
-        val day = Schedule.DAY_SHORT[st.day]
-        lineRight(day, r, cy, 30f, 11f, bold, dim)
-        line(status(), l + 12, cy, r - l - 42, 11f, bold, accent, .08f)
+        when {
+            st.phase == Phase.LESSON -> {
+                // На рабочем столе индикатор пульсирует сам, в предпросмотре — по секундам.
+                val color = if (st.hot) HOT else Color.rgb(0x4A, 0xDE, 0x9A)
+                if (preview) {
+                    fill.shader = null
+                    fill.color = alpha(color, .3f)
+                    cv.drawCircle(l + 7, cy, if ((st.left ?: 0) % 2 == 0L) 7f else 5f, fill)
+                    fill.color = color
+                    cv.drawCircle(l + 7, cy, 3.5f, fill)
+                } else pulse = PulseSpot(l, cy - 7, st.hot)
+            }
+            else -> {
+                val icon = when {
+                    st.chill -> R.drawable.ic_st_palm
+                    st.phase == Phase.BREAK -> R.drawable.ic_st_bolt
+                    st.phase == Phase.BEFORE -> R.drawable.ic_st_sun
+                    else -> R.drawable.ic_st_moon
+                }
+                drawIcon(icon, l, cy - 8, 16f, 1f)
+            }
+        }
+        val wide = r - l > 150
+        val holiday = st.holidays?.let { if (wide) " · до каникул: $it дн." else " · $it дн." }.orEmpty()
+        val day = Schedule.DAY_SHORT[st.day] + holiday
+        val p = textPaint(bold, 11f, dim, 0f)
+        val dayWidth = min(p.measureText(day), (r - l) * .55f)
+        draw(day, r - dayWidth, cy, dayWidth + 1, p)
+        line(status(), l + 19, cy, r - l - 25 - dayWidth, 11f, bold, accent, .04f)
     }
 
     /** Предмет: уменьшаем шрифт, затем берём короткое название, затем многоточие. */
@@ -271,7 +312,8 @@ class WidgetPainter(private val context: Context) {
     }
 
     private fun timer(x: Float, top: Float, size: Float): Float {
-        val p = textPaint(Typeface.DEFAULT_BOLD, size, text, 0f)
+        val color = if (st.hot) HOT else text
+        val p = textPaint(Typeface.DEFAULT_BOLD, size, color, 0f)
         val left = st.left
         if (left == null) {
             val value = st.main?.let { hhmm(it.start) }.orEmpty()
@@ -280,7 +322,7 @@ class WidgetPainter(private val context: Context) {
         }
         val sample = if (left >= 36000) "00:00:00" else if (left >= 3600) "0:00:00" else "00:00"
         val t = timerText
-        if (t != null) cv.drawText(t, x, top + size * .928f, p) else spot = TimerSpot(x, top, size, text)
+        if (t != null) cv.drawText(t, x, top + size * .928f, p) else spot = TimerSpot(x, top, size, color)
         return p.measureText(sample)
     }
 
@@ -292,7 +334,16 @@ class WidgetPainter(private val context: Context) {
         var x = l
         for (i in 0 until n) {
             val w = if (i == st.current) unit * 2 else unit
+            if (st.chill) {
+                fill.shader = LinearGradient(l, y, r, y, Color.rgb(0xFF, 0xD1, 0x66), Color.rgb(0xF2, 0x9E, 0x38), Shader.TileMode.CLAMP)
+                fill.color = Color.BLACK
+                cv.drawRoundRect(RectF(x, y, x + w, y + 5), 2.5f, 2.5f, fill)
+                fill.shader = null
+                x += w + gap
+                continue
+            }
             val color = when {
+                st.lessons[i].cancelled -> alpha(text, .06f)
                 i == st.current && !st.otherDay -> accent
                 i < st.current && !st.otherDay -> alpha(accent, .45f)
                 else -> alpha(text, if (look.style == Look.LIGHT) .12f else .14f)
@@ -303,15 +354,15 @@ class WidgetPainter(private val context: Context) {
     }
 
     private fun iconBox(x: Float, y: Float, size: Float, subject: String, color: Int) {
-        card(x, y, x + size, y + size, size * .32f, alpha(color, .18f))
-        val g = size * .55f
-        drawIcon(Subjects.find(subject).icon, x + (size - g) / 2, y + (size - g) / 2, g, color)
+        card(x, y, x + size, y + size, size * .32f, alpha(color, .22f))
+        val g = size * .8f
+        drawIcon(Subjects.find(subject).icon, x + (size - g) / 2, y + (size - g) / 2, g, 1f)
     }
 
-    private fun drawIcon(res: Int, x: Float, y: Float, size: Float, color: Int) {
+    /** Цветные объёмные значки; заменяются на PNG с тем же именем в res/drawable. */
+    private fun drawIcon(res: Int, x: Float, y: Float, size: Float, opacity: Float) {
         val d = context.getDrawable(res)!!.mutate()
-        d.setTint(color or (0xFF shl 24))
-        d.alpha = Color.alpha(color)
+        d.alpha = (opacity * 255).toInt()
         cv.save()
         cv.translate(x, y)
         cv.scale(size / 96f, size / 96f)
@@ -335,14 +386,20 @@ class WidgetPainter(private val context: Context) {
             fontFeatureSettings = "tnum"
         }
 
+    private fun span(seconds: Long): String {
+        val m = seconds / 60
+        return if (m >= 60) "${m / 60} ч ${m % 60} м" else "$m м"
+    }
+
     private fun draw(value: String, x: Float, cy: Float, width: Float, p: TextPaint) {
         if (width <= 4 || value.isEmpty()) return
         val s = TextUtils.ellipsize(value, p, width, TextUtils.TruncateAt.END).toString()
         cv.drawText(s, x, cy - (p.ascent() + p.descent()) / 2, p)
     }
 
-    private fun line(v: String, x: Float, cy: Float, width: Float, size: Float, face: Typeface, color: Int, spacing: Float = 0f) =
-        draw(v, x, cy, width, textPaint(face, size, color, spacing))
+    private fun line(v: String, x: Float, cy: Float, width: Float, size: Float, face: Typeface, color: Int,
+                     spacing: Float = 0f, strike: Boolean = false) =
+        draw(v, x, cy, width, textPaint(face, size, color, spacing).apply { isStrikeThruText = strike })
 
     private fun lineRight(v: String, right: Float, cy: Float, width: Float, size: Float, face: Typeface, color: Int) {
         val p = textPaint(face, size, color, 0f)
@@ -385,6 +442,8 @@ class WidgetPainter(private val context: Context) {
     }
 
     companion object {
+        val HOT = Color.rgb(0xFF, 0x6B, 0x4A)
+
         fun format(s: Long): String =
             if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60) else "%02d:%02d".format(s / 60, s % 60)
     }

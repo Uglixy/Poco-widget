@@ -34,7 +34,8 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
         const val ACTION_EVENT = "com.poco.schedulewidget.EVENT"
 
         fun state(c: Context, now: LocalDateTime = LocalDateTime.now()): State =
-            Resolver.resolve(Schedule.week(c), now.dayOfWeek.value - 1, now.toLocalTime().toSecondOfDay())
+            Resolver.resolve(Schedule.week(c, now.toLocalDate()), now.dayOfWeek.value - 1, now.toLocalTime().toSecondOfDay())
+                .copy(holidays = Schedule.daysToHolidays(c, now.toLocalDate()))
 
         fun updateAll(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
@@ -86,6 +87,15 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             } else {
                 v.setViewVisibility(R.id.timer_box, android.view.View.GONE)
             }
+            val p = painted.pulse
+            if (p != null) {
+                v.setViewVisibility(R.id.pulse_box, android.view.View.VISIBLE)
+                v.setViewPadding(R.id.pulse_box, (p.x * density).toInt(), (p.top * density).toInt(), 0, 0)
+                v.setViewVisibility(R.id.pulse, if (p.hot) android.view.View.GONE else android.view.View.VISIBLE)
+                v.setViewVisibility(R.id.pulse_hot, if (p.hot) android.view.View.VISIBLE else android.view.View.GONE)
+            } else {
+                v.setViewVisibility(R.id.pulse_box, android.view.View.GONE)
+            }
             val open = PendingIntent.getActivity(c, 0, Intent(c, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
             v.setOnClickPendingIntent(R.id.root, open)
             return v
@@ -110,17 +120,19 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             val zone = ZoneId.systemDefault()
             val times = mutableListOf(now.toLocalDate().plusDays(1).atStartOfDay())
             if (now.hour < 5) times.add(now.toLocalDate().atTime(5, 0))
-            val today = Schedule.lessons(c, now.dayOfWeek.value - 1)
+            times.add(now.toLocalDate().atTime(20, 0))
+            val today = Schedule.lessonsOn(c, now.toLocalDate()).filter { !it.cancelled }
             val before = Reminder.minutes(c)
             today.forEach { l ->
-                val points = mutableListOf(l.start, l.end)
+                // За две минуты до звонка виджет становится оранжевым.
+                val points = mutableListOf(l.start, l.end, l.start - 2, l.end - 2)
                 if (notify) points.add(l.start - before)
                 points.filter { it >= 0 }.forEach { times.add(now.toLocalDate().atStartOfDay().plusMinutes(it.toLong())) }
             }
             val next = times.filter { it.isAfter(now) }.minOrNull() ?: return
             set(am, AlarmManager.RTC_WAKEUP, next.atZone(zone).toInstant().toEpochMilli() + 200, event)
 
-            if (hasWidgets && (state.phase == Phase.LESSON || state.phase == Phase.BREAK)) {
+            if (hasWidgets && (state.phase == Phase.LESSON || state.phase == Phase.BREAK || state.night)) {
                 set(am, AlarmManager.RTC, (System.currentTimeMillis() / 60_000 + 1) * 60_000 + 300, tick)
             }
         }
@@ -145,8 +157,8 @@ object Reminder {
         if (!enabled(c)) return
         val now = LocalDateTime.now()
         val minute = now.hour * 60 + now.minute
-        val lesson = Schedule.lessons(c, now.dayOfWeek.value - 1)
-            .firstOrNull { minute >= it.start - minutes(c) && minute < it.start } ?: return
+        val lesson = Schedule.lessonsOn(c, now.toLocalDate())
+            .firstOrNull { !it.cancelled && minute >= it.start - minutes(c) && minute < it.start } ?: return
         val key = "${now.toLocalDate()}/${lesson.start}"
         if (Schedule.prefs(c).getString("v2_notified", null) == key) return
         Schedule.prefs(c).edit().putString("v2_notified", key).apply()

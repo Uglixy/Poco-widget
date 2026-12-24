@@ -39,4 +39,34 @@ class ResolverTest {
         assertEquals(listOf(Bell(510, 555), Bell(565, 610)), Schedule.parseBells("9.25—10:10\n08:30-09:15\nмусор"))
         assertEquals(listOf("Физика" to "203", "Алгебра" to ""), Schedule.parseEntries("1. Физика | 203\n\nАлгебра"))
     }
+
+    @Test fun cancelledFirstLessonMeansSleep() {
+        val w = week.toMutableList().also { it[3] = listOf(a.copy(cancelled = true), b) }
+        val s = Resolver.resolve(w, 3, 7 * 3600)
+        assertEquals(true, s.sleepy)
+        assertEquals(1, s.current)
+    }
+
+    @Test fun lastTwoMinutesAndChill() {
+        assertEquals(true, at(3, 9, 13).hot)
+        assertEquals(false, at(3, 9, 12).hot)
+        assertEquals(true, at(6, 12, 0).chill)
+    }
+
+    @Test fun eveningCountsSleep() {
+        val s = at(3, 21, 0)
+        assertEquals((3 * 3600 + 565 * 60).toLong(), s.left)
+        assertEquals(s.left!! - 2700, s.sleep)
+    }
+
+    @Test fun textImport() {
+        assertEquals(
+            listOf(Imported(1, "Физика", "201"), Imported(2, "Алгебра", "305")),
+            TextImport.parse("1. Физика 201, 2. Алгебра каб 305")
+        )
+        assertEquals(
+            listOf(Imported(1, "Английский язык", "12а"), Imported(3, "Физкультура", "спортзал")),
+            TextImport.parse("1) англ. яз., каб. 12а\n3 физ-ра спортзал")
+        )
+    }
 }

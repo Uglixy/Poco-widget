@@ -35,6 +35,8 @@ class PreviewTest {
             "done" to "2026-12-24T19:00:00", "sunday" to "2026-12-27T12:00:00", "last" to "2026-12-24T13:30:00")
         states.forEach { (name, t) -> save("s_$name", painter.paint(ScheduleWidgetProvider.state(c, time(t)), Look(), 364f, 176f, 3f, true).bitmap) }
         save("style_gradient", painter.paint(lesson, Look(style = Look.GRADIENT, accent = 0xFFFF8A3D.toInt()), 364f, 176f, 3f, true).bitmap)
+        save("s_hot", painter.paint(ScheduleWidgetProvider.state(c, time("2026-12-24T09:09:00")), Look(), 364f, 176f, 3f, true).bitmap)
+        save("s_evening", painter.paint(ScheduleWidgetProvider.state(c, time("2026-12-24T22:00:00")), Look(), 364f, 176f, 3f, true).bitmap)
         save("style_light", painter.paint(lesson, Look(style = Look.LIGHT), 364f, 376f, 3f, true).bitmap)
         sizes.forEach { (w, h) -> assertNotNull(ScheduleWidgetProvider.build(c, lesson, Look(), w, h).apply(c, null)) }
     }

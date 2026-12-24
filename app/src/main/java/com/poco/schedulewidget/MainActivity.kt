@@ -4,6 +4,8 @@ import android.Manifest
 import android.app.Activity
 import android.app.AlarmManager
 import android.app.AlertDialog
+import android.app.DatePickerDialog
+import android.app.WallpaperManager
 import android.app.Dialog
 import android.app.TimePickerDialog
 import android.appwidget.AppWidgetManager
@@ -11,6 +13,7 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.net.Uri
@@ -27,6 +30,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
+import android.view.animation.OvershootInterpolator
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -55,6 +59,8 @@ class MainActivity : Activity() {
     private var building = 0
     private lateinit var look: Look
     private var day = 0
+    private var week = 0
+    private var animateCards = false
     private var previewMode = 1
     private var preview: PreviewView? = null
     private var insetTop = 0
@@ -78,6 +84,7 @@ class MainActivity : Activity() {
         super.onCreate(saved)
         look = Look.load(this)
         day = (LocalDate.now().dayOfWeek.value - 1).let { if (it > 5) 0 else it }
+        week = Schedule.weekOf(this, dateOf(day))
         edgeToEdge()
 
         val root = FrameLayout(this).apply { setBackgroundColor(BG) }
@@ -324,9 +331,21 @@ class MainActivity : Activity() {
 
     private fun schedulePage(root: LinearLayout) {
         root.addView(title("Расписание"))
-        root.addView(chips(Schedule.DAY_SHORT.take(6), day, 16) { day = it; handler.post { rebuild() } }, lp(top = 14))
+        val alternating = Schedule.alternating(this)
+        if (alternating) {
+            root.addView(chips(listOf("Неделя А", "Неделя Б"), week) { week = it; animateCards = true; handler.post { rebuild() } }, lp(top = 14))
+        }
+        root.addView(chips(Schedule.DAY_SHORT.take(6), day, 16) {
+            day = it
+            if (Schedule.alternating(this)) week = Schedule.weekOf(this, dateOf(it))
+            animateCards = true
+            handler.post { rebuild() }
+        }, lp(top = if (alternating) 8 else 14))
 
-        val lessons = Schedule.lessons(this, day)
+        val date = dateOf(day)
+        // Разовые изменения есть только у сегодняшней даты своей недели.
+        val isToday = date == LocalDate.now() && week == Schedule.weekOf(this, date)
+        val lessons = if (isToday) Schedule.lessonsOn(this, date) else Schedule.lessons(this, day, week)
         val state = ScheduleWidgetProvider.state(this)
         val list = card()
         if (lessons.isEmpty()) {
@@ -340,24 +359,88 @@ class MainActivity : Activity() {
             }
             val icon = ImageView(this).apply {
                 setImageResource(s.icon)
-                setColorFilter(s.color)
-                setPadding(dp(9), dp(9), dp(9), dp(9))
-                background = round(alpha(s.color, .18f), 13)
+                setPadding(dp(4), dp(4), dp(4), dp(4))
+                tint { background = round(alpha(if (look.bySubject) s.color else it, .18f), 13) }
             }
             line.addView(icon, lp(dp(40), dp(40)))
             val texts = column()
-            texts.addView(text(lesson.subject, 15f).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END })
-            val sub = "${hhmm(lesson.start)}–${hhmm(lesson.end)}" + if (lesson.room.isBlank()) "" else " · каб. ${lesson.room}"
+            texts.addView(text(lesson.subject, 15f).apply {
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+                if (lesson.cancelled) paintFlags = paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
+            })
+            val changed = isToday && Schedule.changed(this, date, lesson.start)
+            val sub = "${hhmm(lesson.start)}–${hhmm(lesson.end)}" + (if (lesson.room.isBlank()) "" else " · каб. ${lesson.room}") +
+                (if (lesson.cancelled) " · отменён" else if (changed) " · замена" else "")
             texts.addView(text(sub, 12f, DIM, regular), lp(top = 4))
             line.addView(texts, lp(0, WC, 1f, left = 12))
             line.addView(value("${i + 1}"))
-            val today = LocalDate.now().dayOfWeek.value - 1
-            if (state.phase == Phase.LESSON && day == today && state.current == i) tint { line.background = round(alpha(it, .2f), 18) }
-            line.pressable { editLesson(i) }
-            list.addView(line)
+            val current = state.phase == Phase.LESSON && isToday && state.current == i
+            // Фон непрозрачный, чтобы кнопки свайпа не просвечивали.
+            line.background = round(CARD, 18)
+            if (current) tint { line.background = round(mix(it, CARD, .2f), 18) }
+            if (lesson.cancelled) { texts.alpha = .45f; icon.alpha = .45f }
+            val view: View = if (isToday) {
+                val actions = row()
+                fun action(label: String, color: Int, onClick: () -> Unit) {
+                    val b = text(label, 12f, color, bold).apply {
+                        gravity = Gravity.CENTER
+                        background = round(alpha(color, .16f), 14)
+                        setOnClickListener { onClick() }
+                    }
+                    actions.addView(b, lp(dp(92), MP, left = 6))
+                }
+                action(if (lesson.cancelled) "Вернуть" else "Отменить\nсегодня", Color.rgb(0xFF, 0x6B, 0x4A)) {
+                    Schedule.setCancelled(this, date, lesson.start, !lesson.cancelled)
+                    handler.post { saved() }
+                }
+                if (changed && !lesson.cancelled) action("Как было", DIM) {
+                    Schedule.restore(this, date, lesson.start)
+                    handler.post { saved() }
+                } else action("Заменить", Color.rgb(0x6E, 0xC6, 0xFF)) { replaceLesson(date, lesson) }
+                SwipeRow(this, line, actions) { editLesson(i) }
+            } else line.apply { pressable { editLesson(i) } }
+            if (animateCards) {
+                view.alpha = 0f
+                view.translationY = dp(28).toFloat()
+                view.animate().alpha(1f).translationY(0f).setStartDelay(i * 35L).setDuration(360)
+                    .setInterpolator(OvershootInterpolator(1.4f)).start()
+            }
+            list.addView(view)
         }
         root.addView(list, lp(top = 12))
         root.addView(bigButton("+ Добавить урок") { editLesson(-1) }, lp(top = 12))
+        if (isToday && lessons.isNotEmpty()) root.addView(text("Свайп по уроку влево — отмена или замена на сегодня", 12f, DIM, regular)
+            .apply { gravity = Gravity.CENTER }, lp(top = 10))
+        animateCards = false
+    }
+
+    /** Ближайшая дата выбранного дня недели (сегодня или вперёд). */
+    private fun dateOf(d: Int): LocalDate {
+        val now = LocalDate.now()
+        return now.plusDays(((d - (now.dayOfWeek.value - 1) + 7) % 7).toLong())
+    }
+
+    private fun mix(a: Int, b: Int, t: Float) = Color.rgb(
+        (Color.red(a) * t + Color.red(b) * (1 - t)).toInt(),
+        (Color.green(a) * t + Color.green(b) * (1 - t)).toInt(),
+        (Color.blue(a) * t + Color.blue(b) * (1 - t)).toInt()
+    )
+
+    private fun replaceLesson(date: LocalDate, lesson: Lesson) = sheet { body, dialog ->
+        body.addView(text("Замена только на сегодня", 20f, face = display))
+        val name = field(lesson.subject, "Предмет")
+        val room = field(lesson.room, "Кабинет (необязательно)")
+        body.addView(name, lp(top = 14))
+        body.addView(room, lp(top = 8))
+        body.addView(bigButton("Заменить") {
+            val subject = name.text.toString().trim()
+            if (subject.isEmpty()) toast("Впиши предмет") else {
+                Schedule.setReplacement(this, date, lesson.start, subject, room.text.toString().trim())
+                dialog.dismiss()
+                saved()
+            }
+        }, lp(top = 14))
     }
 
     private fun sheet(build: (LinearLayout, Dialog) -> Unit) {
@@ -367,6 +450,7 @@ class MainActivity : Activity() {
             background = round(CARD, 28)
         }
         building = 3
+        val before = tints[3].size
         build(body, dialog)
         dialog.setContentView(ScrollView(this).apply { addView(body, MP, WC) })
         dialog.window?.apply {
@@ -375,8 +459,7 @@ class MainActivity : Activity() {
             setLayout(MP, WC)
             setWindowAnimations(android.R.style.Animation_InputMethod)
         }
-        val count = tints[3].size
-        dialog.setOnDismissListener { while (tints[3].size > 1 && tints[3].size >= count) tints[3].removeAt(tints[3].lastIndex) }
+        dialog.setOnDismissListener { while (tints[3].size > before) tints[3].removeAt(tints[3].lastIndex) }
         dialog.show()
     }
 
@@ -398,7 +481,7 @@ class MainActivity : Activity() {
     }
 
     private fun editLesson(index: Int) {
-        val lessons = Schedule.lessons(this, day)
+        val lessons = Schedule.lessons(this, day, week)
         val old = lessons.getOrNull(index)
         val last = lessons.lastOrNull()
         var start = old?.start ?: minOf(last?.let { it.end + 10 } ?: (8 * 60 + 30), 23 * 60)
@@ -455,7 +538,7 @@ class MainActivity : Activity() {
                     end <= start -> toast("Конец должен быть позже начала")
                     others.any { start < it.end && end > it.start } -> toast("Время пересекается с другим уроком")
                     else -> {
-                        Schedule.save(this, day, others + Lesson(subject, room.text.toString().trim(), start, end))
+                        Schedule.save(this, day, others + Lesson(subject, room.text.toString().trim(), start, end), week)
                         dialog.dismiss()
                         saved()
                     }
@@ -468,7 +551,7 @@ class MainActivity : Activity() {
                     AlertDialog.Builder(this@MainActivity, android.R.style.Theme_Material_Dialog_Alert)
                         .setMessage("Удалить «${old.subject}»?")
                         .setPositiveButton("Удалить") { _, _ ->
-                            Schedule.save(this@MainActivity, day, lessons.filterIndexed { i, _ -> i != index })
+                            Schedule.save(this@MainActivity, day, lessons.filterIndexed { i, _ -> i != index }, week)
                             dialog.dismiss()
                             saved()
                         }
@@ -510,6 +593,19 @@ class MainActivity : Activity() {
         }, { hexDialog { color -> wheel.color = color; seek.progress = (wheel.saturation * 100).toInt(); change(look.copy(accent = color, bySubject = false)) } })
         wheel.color = look.accent
         box.addView(wheel, lp(top = 6))
+        box.addView(text("Из обоев", 13f, face = bold).apply {
+            gravity = Gravity.CENTER
+            background = round(CHIP, 14)
+            setPadding(dp(16), dp(11), dp(16), dp(11))
+            pressable {
+                val color = wallpaperColor()
+                if (color == null) toast("Телефон не отдаёт цвет обоев") else {
+                    wheel.color = color
+                    seek.progress = (wheel.saturation * 100).toInt()
+                    change(look.copy(accent = color, bySubject = false))
+                }
+            }
+        }, lp(WC, WC, top = 4).apply { gravity = Gravity.CENTER_HORIZONTAL })
         box.addView(text("Насыщенность", 12f, DIM, regular), lp(top = 4))
         seek.max = 100
         seek.progress = (wheel.saturation * 100).toInt()
@@ -529,6 +625,18 @@ class MainActivity : Activity() {
         box.addView(seek, lp(top = 6))
         root.addView(box, lp(top = 12))
         root.addView(bigButton("Добавить на рабочий стол") { pinWidget() }, lp(top = 12))
+    }
+
+    private fun wallpaperColor(): Int? {
+        if (Build.VERSION.SDK_INT < 27) return null
+        val colors = runCatching { WallpaperManager.getInstance(this).getWallpaperColors(WallpaperManager.FLAG_SYSTEM) }.getOrNull()
+            ?: return null
+        val hsv = FloatArray(3)
+        Color.colorToHSV(colors.primaryColor.toArgb(), hsv)
+        // Слишком тёмный или бледный цвет на тёмном фоне не читается.
+        if (hsv[1] > .08f) hsv[1] = hsv[1].coerceIn(.4f, .75f)
+        hsv[2] = hsv[2].coerceAtLeast(.85f)
+        return Color.HSVToColor(hsv)
     }
 
     private fun hexDialog(apply: (Int) -> Unit) {
@@ -585,6 +693,15 @@ class MainActivity : Activity() {
         root.addView(section("РАСПИСАНИЕ"), lp(top = 16))
         val data = card()
         data.addView(item("Звонки", "Общее время уроков", value("›")) { editBells() })
+        data.addView(item("Вставить из текста", "Расписание из чата", value("›")) { importText() })
+        data.addView(toggleItem("Чередовать недели (А / Б)", "Переключаются по понедельникам", Schedule.alternating(this)) { on ->
+            Schedule.setAlternating(this, on)
+            week = Schedule.weekOf(this, dateOf(day))
+            handler.post { saved() }
+        })
+        val holiday = Schedule.prefs(this).getLong("v2_holiday", -1)
+        val holidayText = if (holiday < 0) "Не задана" else LocalDate.ofEpochDay(holiday).let { "%02d.%02d.%d".format(it.dayOfMonth, it.monthValue, it.year) }
+        data.addView(item("Дата каникул", "За неделю виджет начнёт отсчёт", value("$holidayText ›")) { pickHoliday() })
         data.addView(item("Сохранить копию", "Расписание в файл", value("›")) {
             startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                 .setType("application/json").putExtra(Intent.EXTRA_TITLE, "raspisanie.json"), 10)
@@ -611,7 +728,51 @@ class MainActivity : Activity() {
             setPadding(0, dp(20), 0, dp(8))
             pressable { change(Look()); rebuild() }
         })
-        root.addView(text("Версия 2.0", 12f, DIM, regular).apply { gravity = Gravity.CENTER })
+        root.addView(text("Версия 2.1", 12f, DIM, regular).apply { gravity = Gravity.CENTER })
+    }
+
+    private fun pickHoliday() {
+        val old = Schedule.prefs(this).getLong("v2_holiday", -1)
+        val start = if (old < 0) LocalDate.now() else LocalDate.ofEpochDay(old)
+        val dialog = DatePickerDialog(this, android.R.style.Theme_Material_Dialog_Alert, { _, y, m, d ->
+            Schedule.prefs(this).edit().putLong("v2_holiday", LocalDate.of(y, m + 1, d).toEpochDay()).apply()
+            saved()
+        }, start.year, start.monthValue - 1, start.dayOfMonth)
+        dialog.setButton(AlertDialog.BUTTON_NEUTRAL, "Убрать") { _, _ ->
+            Schedule.prefs(this).edit().remove("v2_holiday").apply()
+            saved()
+        }
+        dialog.show()
+    }
+
+    private fun importText() = sheet { body, dialog ->
+        var target = day
+        var targetWeek = week
+        body.addView(text("Вставить из текста", 20f, face = display))
+        if (Schedule.alternating(this)) body.addView(chips(listOf("Неделя А", "Неделя Б"), targetWeek) { targetWeek = it }, lp(top = 12))
+        body.addView(chips(Schedule.DAY_SHORT.take(6), target, 16) { target = it }, lp(top = 10))
+        val input = field("", "1. Физика 201, 2. Алгебра каб 305", 6)
+        body.addView(input, lp(top = 10))
+        body.addView(text("Уроки выбранного дня будут заменены. Время — из «Звонков».", 12f, DIM, regular), lp(top = 8))
+        body.addView(bigButton("Добавить") {
+            val items = TextImport.parse(input.text.toString())
+            if (items.isEmpty()) toast("Не нашёл уроков. Пример: 1. Физика 201") else {
+                val bells = Schedule.parseBells(Schedule.commonBells(this)).ifEmpty { Schedule.parseBells(Schedule.DEFAULT_BELLS) }
+                val preview = items.joinToString("\n") { "${it.number}. ${it.subject}" + if (it.room.isBlank()) "" else " · ${it.room}" }
+                AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                    .setTitle("${Schedule.DAY_FULL[target]}: всё верно?")
+                    .setMessage(preview)
+                    .setPositiveButton("Сохранить") { _, _ ->
+                        Schedule.save(this, target, TextImport.toLessons(items, bells), targetWeek)
+                        day = target
+                        week = targetWeek
+                        dialog.dismiss()
+                        saved()
+                    }
+                    .setNegativeButton("Исправить", null)
+                    .show()
+            }
+        }, lp(top = 14))
     }
 
     private fun editBells() = sheet { body, dialog ->

@@ -1,0 +1,4 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt" android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
+<path android:pathData="M28,2L8,27h13l-4,19 23,-28H26z"><aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="10" android:startY="6" android:endX="38" android:endY="42" android:startColor="#FFF29A" android:endColor="#FF9500"/></aapt:attr></path>
+<path android:pathData="M27,6L13,24h5z" android:fillColor="#80FFFFFF"/>
+</vector>

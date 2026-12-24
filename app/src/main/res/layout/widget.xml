@@ -27,4 +27,27 @@
             android:maxLines="1"
             android:textStyle="bold" />
     </FrameLayout>
+
+    <!-- Пульсирующий индикатор урока. -->
+    <FrameLayout
+        android:id="@+id/pulse_box"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone">
+
+        <ProgressBar
+            android:id="@+id/pulse"
+            android:layout_width="14dp"
+            android:layout_height="14dp"
+            android:indeterminate="true"
+            android:indeterminateDrawable="@drawable/pulse_live" />
+
+        <ProgressBar
+            android:id="@+id/pulse_hot"
+            android:layout_width="14dp"
+            android:layout_height="14dp"
+            android:indeterminate="true"
+            android:indeterminateDrawable="@drawable/pulse_coral"
+            android:visibility="gone" />
+    </FrameLayout>
 </FrameLayout>

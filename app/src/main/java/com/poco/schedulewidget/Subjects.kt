@@ -25,8 +25,8 @@ object Subjects {
     )
 
     fun find(name: String): Subject {
-        val n = name.trim().lowercase().replace('ё', 'е')
-        return all.firstOrNull { it.name.lowercase() == n || n in it.aliases }
+        val n = name.trim().lowercase().replace('ё', 'е').trimEnd('.')
+        return all.firstOrNull { s -> s.name.lowercase() == n || s.aliases.any { it.trimEnd('.') == n } }
             ?: Subject(name, R.drawable.ic_other, c(0xFFB0BEC5))
     }
 }

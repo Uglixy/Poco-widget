@@ -89,7 +89,7 @@ class Pager(context: Context) : ViewGroup(context) {
             start()
         }
         if (changed) {
-            performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
             onPage(t)
         }
     }
@@ -162,6 +162,7 @@ class ColorWheel(
     private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var onRing = false
+    private var lastTick = 0
 
     var color: Int
         get() = Color.HSVToColor(hsv)
@@ -218,9 +219,77 @@ class ColorWheel(
         }
         if (onRing) {
             hsv[0] = ((Math.toDegrees(atan2(dy, dx).toDouble()) + 450) % 360).toFloat()
+            val tick = (hsv[0] / 8).toInt()
+            if (tick != lastTick) {
+                lastTick = tick
+                performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+            }
             invalidate()
             onPick(color, e.actionMasked == MotionEvent.ACTION_UP)
         } else if (e.actionMasked == MotionEvent.ACTION_UP && dist < min(46 * d, width / 2f)) onCenter()
+        return true
+    }
+}
+
+/** Карточка урока: свайп влево открывает «Отменить сегодня» и «Заменить». */
+class SwipeRow(context: Context, private val front: View, private val actions: View, private val onTap: () -> Unit) :
+    android.widget.FrameLayout(context) {
+    private var downX = 0f
+    private var downY = 0f
+    private var start = 0f
+    private var dragging = false
+    private val slop = ViewConfiguration.get(context).scaledTouchSlop
+
+    init {
+        addView(actions, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT, android.view.Gravity.END))
+        addView(front, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        actions.visibility = View.INVISIBLE
+        isClickable = true
+    }
+
+    private val reveal: Float get() = actions.width.toFloat()
+
+    private fun settle(open: Boolean) {
+        front.animate().translationX(if (open) -reveal else 0f).setDuration(200)
+            .setInterpolator(DecelerateInterpolator())
+            .withEndAction { if (!open) actions.visibility = View.INVISIBLE }.start()
+        if (open) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+    }
+
+    override fun onInterceptTouchEvent(e: MotionEvent): Boolean {
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> { downX = e.x; downY = e.y; start = front.translationX; dragging = false }
+            MotionEvent.ACTION_MOVE -> {
+                val dx = e.x - downX
+                if (abs(dx) > slop && abs(dx) > abs(e.y - downY) * 1.3f) {
+                    dragging = true
+                    actions.visibility = View.VISIBLE
+                    parent.requestDisallowInterceptTouchEvent(true)
+                }
+            }
+        }
+        // Нажатия по открытым кнопкам проходят к ним, остальное берём себе.
+        return dragging || !(start < 0 && e.x > width - reveal)
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    override fun onTouchEvent(e: MotionEvent): Boolean {
+        val dx = e.x - downX
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> { downX = e.x; downY = e.y; start = front.translationX; dragging = false }
+            MotionEvent.ACTION_MOVE -> {
+                if (!dragging && abs(dx) > slop && abs(dx) > abs(e.y - downY) * 1.3f) {
+                    dragging = true
+                    actions.visibility = View.VISIBLE
+                    parent.requestDisallowInterceptTouchEvent(true)
+                }
+                if (dragging) front.translationX = (start + dx).coerceIn(-reveal, 0f)
+            }
+            MotionEvent.ACTION_UP -> if (dragging) settle(front.translationX < -reveal * .4f)
+                else if (start < 0) settle(false)
+                else if (abs(dx) < slop && abs(e.y - downY) < slop) onTap()
+            MotionEvent.ACTION_CANCEL -> if (dragging) settle(false)
+        }
         return true
     }
 }

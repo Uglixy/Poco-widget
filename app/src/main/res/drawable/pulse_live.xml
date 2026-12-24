@@ -1,0 +1,8 @@
+<animation-list xmlns:android="http://schemas.android.com/apk/res/android" android:oneshot="false">
+    <item android:drawable="@drawable/dot_live_0" android:duration="180"/>
+    <item android:drawable="@drawable/dot_live_1" android:duration="180"/>
+    <item android:drawable="@drawable/dot_live_2" android:duration="180"/>
+    <item android:drawable="@drawable/dot_live_3" android:duration="180"/>
+    <item android:drawable="@drawable/dot_live_2" android:duration="180"/>
+    <item android:drawable="@drawable/dot_live_1" android:duration="180"/>
+</animation-list>

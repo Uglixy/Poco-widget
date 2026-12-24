@@ -1,5 +1,7 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-  <path android:pathData="M9,18V5l11,-2v13" android:strokeColor="#FFFFFF" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
-  <path android:pathData="M3,18a3,3 0 1,0 6,0a3,3 0 1,0 -6,0" android:strokeColor="#FFFFFF" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
-  <path android:pathData="M14,16a3,3 0 1,0 6,0a3,3 0 1,0 -6,0" android:strokeColor="#FFFFFF" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt" android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
+<path android:pathData="M10,43a14,3 0 1,0 28,0a14,3 0 1,0 -28,0z" android:fillColor="#40000000"/>
+<path android:pathData="M16,10l24,-5v27h-5V15l-14,3v19h-5z"><aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="10" android:startY="6" android:endX="38" android:endY="42" android:startColor="#D9C7FF" android:endColor="#6A45C9"/></aapt:attr></path>
+<path android:pathData="M7,37a7,5.5 0 1,0 14,0a7,5.5 0 1,0 -14,0z"><aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="10" android:startY="6" android:endX="38" android:endY="42" android:startColor="#CBB4FF" android:endColor="#5B36B8"/></aapt:attr></path>
+<path android:pathData="M26,32a7,5.5 0 1,0 14,0a7,5.5 0 1,0 -14,0z"><aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="10" android:startY="6" android:endX="38" android:endY="42" android:startColor="#CBB4FF" android:endColor="#5B36B8"/></aapt:attr></path>
+<path android:pathData="M9,35a3,1.8 0 1,0 6,0a3,1.8 0 1,0 -6,0z" android:fillColor="#80FFFFFF"/>
 </vector>
