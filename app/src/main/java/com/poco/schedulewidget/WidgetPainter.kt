@@ -70,12 +70,36 @@ class WidgetPainter(private val context: Context) {
         background(w, h, raw)
         when {
             state.phase == Phase.EMPTY -> empty(w, h)
+            state.manualVacation -> vacation(w, h)
             w >= 250 && h >= 250 -> large(w, h)
             w >= 250 -> medium(w, h)
             h >= 250 -> tall(w, h)
             else -> small(0f, 0f, w, h)
         }
         return Painted(bmp, spot)
+    }
+
+    // ---------- режим каникул ----------
+
+    /** Отдельная композиция без фиктивного предмета и списка уроков. */
+    private fun vacation(w: Float, h: Float) {
+        val compact = w < 150f || h < 125f
+        val pad = if (compact) 12f else 16f
+        header(pad, w - pad, if (compact) 9f else 13f)
+
+        val centerY = if (compact) h * .43f else h * .42f
+        val titleSize = min(if (compact) 20f else 29f, w * if (compact) .22f else .16f)
+        val titlePaint = textPaint(display, titleSize, Color.rgb(0xFF, 0xE2, 0xA0), -.02f)
+        titlePaint.setShadowLayer(if (compact) 5f else 9f, 0f, 0f, alpha(Color.rgb(0xF2, 0xC5, 0x62), .38f))
+        val label = "Каникулы!"
+        val baseline = centerY - (titlePaint.ascent() + titlePaint.descent()) / 2
+        val available = w - pad * 2
+        val measured = titlePaint.measureText(label)
+        cv.drawText(label, pad + max(0f, (available - measured) / 2), baseline, titlePaint)
+        titlePaint.clearShadowLayer()
+
+        val barY = if (compact) h - 22f else h - 30f
+        vacationBar(pad, w - pad, barY)
     }
 
     // ---------- размеры ----------
@@ -307,7 +331,9 @@ class WidgetPainter(private val context: Context) {
         val dayText = if (vacation != null) "$day · до каникул: $vacation дн." else day
         lineRight(dayText, r, cy, if (vacation != null) 118f else 30f, if (vacation != null) 9f else 11f, bold, dim)
         val statusColor = if ((st.phase == Phase.LESSON || st.phase == Phase.BREAK) && (st.left ?: Long.MAX_VALUE) <= 120) accent else accent
-        line(status(), l + 17, cy, r - l - 47, 11f, bold, statusColor, .08f)
+        if (!st.manualVacation) {
+            line(status(), l + 17, cy, r - l - 47, 11f, bold, statusColor, .08f)
+        }
     }
 
     /** Предмет: уменьшаем шрифт, затем берём короткое название, затем многоточие. */
