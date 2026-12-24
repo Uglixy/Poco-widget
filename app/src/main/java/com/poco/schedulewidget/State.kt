@@ -16,6 +16,22 @@ object VacationSeason {
     const val SPRING = 3
 
     val labels = listOf("Летние", "Осенние", "Зимние", "Весенние")
+
+    fun color(season: Int): Int = when (season.coerceIn(SUMMER, SPRING)) {
+        SUMMER -> Color.rgb(0xFF, 0xC4, 0x00)
+        AUTUMN -> Color.rgb(0xFF, 0x7A, 0x18)
+        WINTER -> Color.rgb(0x12, 0xB8, 0xFF)
+        SPRING -> Color.rgb(0x22, 0xD0, 0x70)
+        else -> Color.rgb(0xFF, 0xC4, 0x00)
+    }
+
+    fun icon(season: Int): String = when (season.coerceIn(SUMMER, SPRING)) {
+        SUMMER -> "🏖️"
+        AUTUMN -> "🍂"
+        WINTER -> "❄️"
+        SPRING -> "🌸"
+        else -> "🏖️"
+    }
 }
 
 data class State(

@@ -61,9 +61,16 @@ class WidgetPainter(private val context: Context) {
         cv.scale(bmp.width / w, bmp.height / h)
 
         val light = look.style == Look.LIGHT
-        val raw = look.accentFor(state.main?.let { Subjects.find(it.subject.removePrefix("✕ ").trim()) })
+        val raw = if (state.manualVacation) VacationSeason.color(state.vacationSeason)
+            else look.accentFor(state.main?.let { Subjects.find(it.subject.removePrefix("✕ ").trim()) })
         val urgent = (state.phase == Phase.LESSON || state.phase == Phase.BREAK) && (state.left ?: Long.MAX_VALUE) <= 120
-        accent = when { state.phase == Phase.DAYOFF && state.day == 6 -> Color.rgb(0xFF,0xD1,0x66); urgent -> Color.rgb(0xFF,0x6B,0x4A); light -> darken(raw); else -> raw }
+        accent = when {
+            state.manualVacation -> raw
+            state.phase == Phase.DAYOFF && state.day == 6 -> Color.rgb(0xFF, 0xD1, 0x66)
+            urgent -> Color.rgb(0xFF, 0x6B, 0x4A)
+            light -> darken(raw)
+            else -> raw
+        }
         text = if (light) Color.rgb(0x17, 0x18, 0x21) else Color.WHITE
         dim = alpha(text, .58f)
 
@@ -89,12 +96,10 @@ class WidgetPainter(private val context: Context) {
 
         val centerY = if (compact) h * .43f else h * .42f
         val titleSize = min(if (compact) 20f else 29f, w * if (compact) .22f else .16f)
-        val titlePaint = textPaint(display, titleSize, Color.rgb(0xFF, 0xE2, 0xA0), -.02f)
-        titlePaint.setShadowLayer(if (compact) 5f else 9f, 0f, 0f, alpha(Color.rgb(0xF2, 0xC5, 0x62), .38f))
-        val seasonLabel = VacationSeason.labels[st.vacationSeason.coerceIn(
-            VacationSeason.SUMMER, VacationSeason.SPRING
-        )]
-        val label = if (w >= 280f) "$seasonLabel каникулы" else "Каникулы!"
+        val seasonColor = VacationSeason.color(st.vacationSeason)
+        val titlePaint = textPaint(display, titleSize, seasonColor, -.02f)
+        titlePaint.setShadowLayer(if (compact) 6f else 10f, 0f, 0f, alpha(seasonColor, .58f))
+        val label = "Каникулы!"
         val baseline = centerY - (titlePaint.ascent() + titlePaint.descent()) / 2
         val available = w - pad * 2
         val measured = titlePaint.measureText(label)
@@ -102,7 +107,7 @@ class WidgetPainter(private val context: Context) {
         titlePaint.clearShadowLayer()
 
         val barY = if (compact) h - 22f else h - 30f
-        vacationBar(pad, w - pad, barY)
+        vacationBar(pad, w - pad, barY, seasonColor)
     }
 
     // ---------- размеры ----------
@@ -311,13 +316,7 @@ class WidgetPainter(private val context: Context) {
 
     private fun header(l: Float, r: Float, top: Float) {
         val cy = top + 6.5f
-        val glyph = if (st.manualVacation) when (st.vacationSeason) {
-            VacationSeason.SUMMER -> "🏖️"
-            VacationSeason.AUTUMN -> "🍂"
-            VacationSeason.WINTER -> "❄️"
-            VacationSeason.SPRING -> "🌸"
-            else -> "🏖️"
-        } else when (st.phase) {
+        val glyph = if (st.manualVacation) VacationSeason.icon(st.vacationSeason) else when (st.phase) {
             Phase.LESSON -> "💓"
             Phase.BREAK -> "⚡"
             Phase.NIGHT -> "🌙"
@@ -368,7 +367,7 @@ class WidgetPainter(private val context: Context) {
 
     private fun timer(x: Float, top: Float, size: Float): Float {
         val urgent = (st.phase == Phase.LESSON || st.phase == Phase.BREAK) && (st.left ?: Long.MAX_VALUE) <= 120
-        val vacationGold = Color.rgb(0xF2, 0xC5, 0x62)
+        val vacationGold = VacationSeason.color(st.vacationSeason)
         val p = textPaint(Typeface.DEFAULT_BOLD, if (st.manualVacation) min(size, 25f) else size,
             if (st.manualVacation) vacationGold else if (urgent) Color.rgb(0xFF,0x6B,0x4A) else text, 0f)
         if (st.manualVacation) {
@@ -395,7 +394,7 @@ class WidgetPainter(private val context: Context) {
 
     private fun segments(l: Float, r: Float, y: Float) {
         if (st.manualVacation) {
-            vacationBar(l, r, y)
+            vacationBar(l, r, y, VacationSeason.color(st.vacationSeason))
             return
         }
         val n = st.lessons.size
@@ -421,35 +420,44 @@ class WidgetPainter(private val context: Context) {
         }
     }
 
-    private fun vacationBar(l: Float, r: Float, y: Float) {
+    private fun vacationBar(l: Float, r: Float, y: Float, color: Int) {
         val height = 6f
         val rect = RectF(l, y, r, y + height)
-        val gold = Color.rgb(0xD9, 0xA9, 0x43)
+        val deep = blend(color, Color.BLACK, .26f)
+        val bright = blend(color, Color.WHITE, .34f)
+        val shine = blend(color, Color.WHITE, .76f)
+
         fill.shader = null
-        fill.color = alpha(gold, .22f)
-        fill.setShadowLayer(7f, 0f, 0f, alpha(Color.rgb(0xFF, 0xD4, 0x78), .42f))
+        fill.color = alpha(color, .28f)
+        fill.setShadowLayer(9f, 0f, 0f, alpha(color, .62f))
         cv.drawRoundRect(rect, height / 2, height / 2, fill)
         fill.clearShadowLayer()
-        val base = LinearGradient(l, y, r, y + height,
-            intArrayOf(Color.rgb(0xB8, 0x82, 0x2F), Color.rgb(0xF2, 0xC5, 0x62),
-                Color.rgb(0xFF, 0xE8, 0xA0), Color.rgb(0xD6, 0xA0, 0x3B)),
-            floatArrayOf(0f, .34f, .62f, 1f), Shader.TileMode.CLAMP)
-        fill.shader = base
+
+        fill.shader = LinearGradient(
+            l, y, r, y + height,
+            intArrayOf(deep, color, bright, color, deep),
+            floatArrayOf(0f, .22f, .48f, .76f, 1f),
+            Shader.TileMode.CLAMP
+        )
         cv.drawRoundRect(rect, height / 2, height / 2, fill)
         fill.shader = null
-        // The highlight advances whenever the widget is naturally redrawn.
-        // No periodic background alarm is used, preserving battery life.
+
+        // The highlight advances on natural widget redraws; no periodic alarm is used.
         val progress = (System.currentTimeMillis() % 9000L) / 9000f
         val center = l - (r - l) * .18f + (r - l) * 1.36f * progress
         val shineWidth = max(10f, (r - l) * .16f)
-        fill.shader = LinearGradient(center - shineWidth, y, center + shineWidth, y + height,
-            intArrayOf(Color.TRANSPARENT, alpha(Color.WHITE, .08f), alpha(Color.rgb(0xFF, 0xF4, 0xC8), .78f),
-                alpha(Color.WHITE, .10f), Color.TRANSPARENT),
-            floatArrayOf(0f, .28f, .5f, .72f, 1f), Shader.TileMode.CLAMP)
+        fill.shader = LinearGradient(
+            center - shineWidth, y, center + shineWidth, y + height,
+            intArrayOf(Color.TRANSPARENT, alpha(shine, .10f), alpha(shine, .95f),
+                alpha(Color.WHITE, .18f), Color.TRANSPARENT),
+            floatArrayOf(0f, .28f, .5f, .72f, 1f),
+            Shader.TileMode.CLAMP
+        )
         cv.drawRoundRect(rect, height / 2, height / 2, fill)
         fill.shader = null
-        fill.color = alpha(Color.WHITE, .32f)
-        cv.drawRoundRect(RectF(l + 2f, y + 1f, r - 2f, y + 1.1f), .5f, .5f, fill)
+
+        fill.color = alpha(Color.WHITE, .40f)
+        cv.drawRoundRect(RectF(l + 2f, y + 1f, r - 2f, y + 1.15f), .5f, .5f, fill)
     }
 
     private fun iconBox(x: Float, y: Float, size: Float, subject: String, color: Int) {
