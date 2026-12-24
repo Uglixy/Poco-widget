@@ -35,6 +35,11 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
 
         fun state(c: Context, now: LocalDateTime = LocalDateTime.now()): State {
             val today = now.dayOfWeek.value - 1
+            if (Schedule.prefs(c).getBoolean("manual_vacation", false)) {
+                val lessons = if (today in 0..5) DayOverrides.apply(c, now.toLocalDate(), Schedule.lessons(c, today))
+                    else Schedule.lessons(c, today)
+                return State(Phase.DAYOFF, today, lessons, 0, null, false, true)
+            }
             val week = Schedule.week(c).toMutableList()
             if (today in 0..5) week[today] = DayOverrides.apply(c, now.toLocalDate(), week[today])
             if (today in 0..4 && Schedule.prefs(c).getBoolean("focus_tomorrow", false)) {
@@ -91,13 +96,17 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             v.setImageViewBitmap(R.id.canvas, painted.bitmap)
             val t = painted.timer
             val left = state.left
-            if (t != null && left != null) {
+            if (t != null && (left != null || state.manualVacation)) {
                 v.setViewVisibility(R.id.timer_box, android.view.View.VISIBLE)
                 v.setViewPadding(R.id.timer_box, (t.x * density).toInt(), (t.top * density).toInt(), 0, 0)
                 v.setTextViewTextSize(R.id.timer, TypedValue.COMPLEX_UNIT_DIP, t.size)
                 v.setTextColor(R.id.timer, t.color)
-                v.setChronometer(R.id.timer, SystemClock.elapsedRealtime() + left * 1000, null, true)
-                v.setChronometerCountDown(R.id.timer, true)
+                if (state.manualVacation) {
+                    v.setTextViewText(R.id.timer, "Каникулы!")
+                } else {
+                    v.setChronometer(R.id.timer, SystemClock.elapsedRealtime() + left!! * 1000, null, true)
+                    v.setChronometerCountDown(R.id.timer, true)
+                }
             } else {
                 v.setViewVisibility(R.id.timer_box, android.view.View.GONE)
             }
