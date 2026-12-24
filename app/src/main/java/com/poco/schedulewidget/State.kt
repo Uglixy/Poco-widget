@@ -9,7 +9,7 @@ enum class Phase { LESSON, BREAK, BEFORE, NIGHT, DONE, DAYOFF, EMPTY }
  */
 data class State(
     val phase: Phase, val day: Int, val lessons: List<Lesson>,
-    val current: Int, val left: Long?, val tomorrow: Boolean = false
+    val current: Int, val left: Long?, val tomorrow: Boolean = false, val manualVacation: Boolean = false
 ) {
     val main: Lesson? get() = lessons.getOrNull(current)
     /** Показаны уроки не сегодняшнего дня. */
