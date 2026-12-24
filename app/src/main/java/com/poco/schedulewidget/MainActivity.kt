@@ -394,15 +394,26 @@ class MainActivity : Activity() {
         val lessons = if (day == todayIndex) DayOverrides.apply(this, LocalDate.now(), Schedule.lessons(this, day)) else Schedule.lessons(this, day)
         val state = ScheduleWidgetProvider.state(this)
 
-        // Компактная акцентная карточка задаёт визуальную иерархию,
-        // но сохраняет тёмную палитру и спокойную геометрию старого интерфейса.
-        val featuredIndex = if (day == todayIndex &&
-            state.phase in setOf(Phase.LESSON, Phase.BREAK, Phase.BEFORE, Phase.NIGHT) &&
-            state.current in lessons.indices &&
-            !lessons[state.current].subject.startsWith("✕ ")
-        ) state.current else lessons.indexOfFirst { !it.subject.startsWith("✕ ") }
-        if (featuredIndex >= 0) {
-            root.addView(featuredLesson(lessons[featuredIndex], featuredIndex, day == todayIndex, state.phase), lp(top = 14))
+        // Верхняя карточка показывает первый урок следующего учебного дня,
+        // а список ниже остаётся полным для выбранного дня.
+        val previewDay = (1..6).asSequence()
+            .map { (day + it) % 6 }
+            .firstOrNull { candidate ->
+                Schedule.lessons(this, candidate).any { !it.subject.startsWith("✕ ") }
+            }
+        val previewLesson = previewDay?.let { next ->
+            Schedule.lessons(this, next).firstOrNull { !it.subject.startsWith("✕ ") }
+        }
+        if (previewDay != null && previewLesson != null) {
+            val previewHeading = if (previewDay == day + 1) {
+                "ЗАВТРА В ${hhmm(previewLesson.start)}"
+            } else {
+                "${Schedule.DAY_FULL[previewDay].uppercase()} · ${hhmm(previewLesson.start)}"
+            }
+            root.addView(featuredLesson(previewLesson, previewHeading) {
+                day = previewDay
+                handler.post { rebuild() }
+            }, lp(top = 14))
         }
 
         val list = card(6)
@@ -412,34 +423,31 @@ class MainActivity : Activity() {
                 setPadding(0, dp(24), 0, dp(24))
             })
         }
-        val visibleLessonIndices = lessons.indices.filter { it != featuredIndex }
-        if (visibleLessonIndices.isEmpty() && featuredIndex >= 0) {
-            list.addView(text("Это единственный урок на этот день", 12f, DIM, regular).apply {
-                gravity = Gravity.CENTER
-                setPadding(0, dp(18), 0, dp(18))
-            })
-        }
-        visibleLessonIndices.forEachIndexed { visiblePosition, i ->
-            val lesson = lessons[i]
+        lessons.forEachIndexed { i, lesson ->
             val cancelled = lesson.subject.startsWith("✕ ")
             val cleanSubject = lesson.subject.removePrefix("✕ ").trim()
             val s = Subjects.find(cleanSubject)
-            val iconColor = if (look.bySubject) s.color else blendColors(s.color, look.accent, .20f)
+            val iconColor = if (look.bySubject) s.color else blendColors(s.color, look.accent, .12f)
             val line = row().apply {
-                minimumHeight = dp(60)
+                minimumHeight = dp(56)
                 setPadding(dp(10), dp(8), dp(12), dp(8))
             }
             val icon = ImageView(this).apply {
                 setImageResource(s.icon)
-                setColorFilter(Color.WHITE)
-                setPadding(dp(9), dp(9), dp(9), dp(9))
-                background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                    intArrayOf(Color.WHITE, iconColor, Color.rgb((Color.red(iconColor) * .55f).toInt(), (Color.green(iconColor) * .55f).toInt(), (Color.blue(iconColor) * .55f).toInt()))).apply {
-                    cornerRadius = dp(13).toFloat()
+                setColorFilter(iconColor)
+                setPadding(dp(8), dp(8), dp(8), dp(8))
+                background = GradientDrawable(
+                    GradientDrawable.Orientation.TL_BR,
+                    intArrayOf(
+                        blendColors(Color.rgb(0x1B, 0x2D, 0x47), iconColor, .12f),
+                        Color.rgb(0x12, 0x1D, 0x30)
+                    )
+                ).apply {
+                    cornerRadius = dp(12).toFloat()
+                    setStroke(dp(1), alpha(iconColor, .18f))
                 }
-                elevation = dp(3).toFloat()
             }
-            line.addView(icon, lp(dp(40), dp(40)))
+            line.addView(icon, lp(dp(36), dp(36)))
             val texts = column()
             texts.addView(text(cleanSubject, 15f).apply {
                 maxLines = 1
@@ -449,20 +457,12 @@ class MainActivity : Activity() {
             val sub = "${hhmm(lesson.start)}–${hhmm(lesson.end)}" + if (lesson.room.isBlank()) "" else " · каб. ${lesson.room}"
             texts.addView(text(sub, 12f, DIM, regular), lp(top = 4))
             line.addView(texts, lp(0, WC, 1f, left = 12))
-            val number = text("${i + 1}", 12f, look.accent, bold).apply {
-                gravity = Gravity.CENTER
-                background = round(alpha(look.accent, if (cancelled) .08f else .17f), 14)
-            }
-            line.addView(number, lp(dp(28), dp(28), left = 8))
+            line.addView(value("${i + 1}").apply {
+                setPadding(dp(4), 0, dp(2), 0)
+            })
             val today = LocalDate.now().dayOfWeek.value - 1
-            if (state.phase == Phase.LESSON && day == today && state.current == i) tint {
-                line.background = GradientDrawable().apply {
-                    setColor(blendColors(CARD, it, .20f))
-                    cornerRadius = dp(18).toFloat()
-                    setStroke(dp(1), alpha(it, .38f))
-                }
-                number.background = round(alpha(it, .25f), 14)
-                number.setTextColor(it)
+            if (state.phase == Phase.LESSON && day == today && state.current == i) {
+                line.background = round(alpha(look.accent, .12f), 14)
             }
             line.tag = i
             line.pressable { editLesson(i) }
@@ -511,10 +511,10 @@ class MainActivity : Activity() {
                 }
             }
             list.addView(line)
-            if (visiblePosition != visibleLessonIndices.lastIndex) {
+            if (i != lessons.lastIndex) {
                 list.addView(View(this).apply {
                     setBackgroundColor(alpha(Color.WHITE, .055f))
-                }, lp(MP, dp(1), top = 1, left = 62))
+                }, lp(MP, dp(1), top = 1, left = 56))
             }
         }
         root.addView(list, lp(top = 12))
@@ -525,36 +525,18 @@ class MainActivity : Activity() {
             child.animate().alpha(1f).translationY(0f).setStartDelay(i * 24L).setDuration(240)
                 .setInterpolator(android.view.animation.OvershootInterpolator(0.85f)).start()
         }
-        val addLesson = text("+ Добавить урок", 14f, Color.WHITE, bold).apply {
-            gravity = Gravity.CENTER
-            setPadding(dp(20), dp(14), dp(20), dp(14))
-            tint { color ->
-                background = GradientDrawable(
-                    GradientDrawable.Orientation.TL_BR,
-                    intArrayOf(blendColors(color, Color.WHITE, .08f), blendColors(color, Color.BLACK, .18f))
-                ).apply {
-                    cornerRadius = dp(24).toFloat()
-                    setStroke(dp(1), alpha(Color.WHITE, .12f))
-                }
-                elevation = dp(5).toFloat()
-            }
-            pressable { editLesson(-1) }
-        }
-        root.addView(row().apply {
-            gravity = Gravity.END or Gravity.CENTER_VERTICAL
-            addView(addLesson)
-        }, lp(top = 12))
+        root.addView(bigButton("+ Добавить урок") { editLesson(-1) }, lp(top = 12))
     }
 
-    /** Главный урок — выразительная карточка из новой композиции. */
-    private fun featuredLesson(lesson: Lesson, index: Int, isToday: Boolean, phase: Phase): View {
+    /** Карточка первого урока следующего учебного дня. */
+    private fun featuredLesson(lesson: Lesson, heading: String, onClick: () -> Unit): View {
         val subject = Subjects.find(lesson.subject.removePrefix("✕ ").trim())
-        val iconColor = if (look.bySubject) subject.color else blendColors(subject.color, look.accent, .20f)
+        val iconColor = if (look.bySubject) subject.color else blendColors(subject.color, look.accent, .12f)
         val startColor = blendColors(look.accent, Color.WHITE, .10f)
         val endColor = blendColors(look.accent, Color.BLACK, .22f)
 
         val panel = FrameLayout(this).apply {
-            minimumHeight = dp(142)
+            minimumHeight = dp(130)
             background = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
                 intArrayOf(startColor, blendColors(startColor, endColor, .42f), endColor)
@@ -569,58 +551,51 @@ class MainActivity : Activity() {
         val glow = View(this).apply {
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                setColor(alpha(Color.WHITE, .13f))
+                setColor(alpha(Color.WHITE, .055f))
             }
         }
-        panel.addView(glow, FrameLayout.LayoutParams(dp(154), dp(154), Gravity.END or Gravity.CENTER_VERTICAL).apply {
-            rightMargin = -dp(12)
+        panel.addView(glow, FrameLayout.LayoutParams(dp(88), dp(88), Gravity.END or Gravity.CENTER_VERTICAL).apply {
+            rightMargin = dp(4)
         })
 
-        val isCurrent = isToday && phase == Phase.LESSON
-        val isUpcoming = isToday && phase in setOf(Phase.BREAK, Phase.BEFORE, Phase.NIGHT)
-        val label = when {
-            isCurrent -> "СЕЙЧАС ИДЁТ"
-            isUpcoming -> "СЛЕДУЮЩИЙ УРОК"
-            else -> "ПЕРВЫЙ УРОК ДНЯ"
-        }
-        val detail = if (isCurrent) "До конца · ${hhmm(lesson.end)}"
-            else "Первый урок, до ${hhmm(lesson.end)}"
         val content = column().apply {
-            addView(text(label, 10f, alpha(Color.WHITE, .84f), bold).apply {
-                letterSpacing = .11f
+            addView(text(heading, 10f, alpha(Color.WHITE, .84f), bold).apply {
+                letterSpacing = .10f
             })
-            addView(text(subject.name, 25f, Color.WHITE, this@MainActivity.display).apply {
+            addView(text(subject.name, 24f, Color.WHITE, this@MainActivity.display).apply {
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
                 letterSpacing = -.025f
-                setShadowLayer(dp(3).toFloat(), 0f, dp(1).toFloat(), alpha(Color.BLACK, .16f))
+                setShadowLayer(dp(2).toFloat(), 0f, dp(1).toFloat(), alpha(Color.BLACK, .14f))
             }, lp(top = 8))
-            addView(text(detail, 13f, alpha(Color.WHITE, .88f), regular), lp(top = 7))
+            addView(text("Первый урок, до ${hhmm(lesson.end)}", 13f, alpha(Color.WHITE, .88f), regular), lp(top = 7))
         }
         panel.addView(content, FrameLayout.LayoutParams(MP, WC, Gravity.CENTER_VERTICAL).apply {
             leftMargin = dp(20)
-            rightMargin = dp(112)
+            rightMargin = dp(88)
             topMargin = dp(16)
             bottomMargin = dp(16)
         })
 
         val icon = ImageView(this).apply {
             setImageResource(subject.icon)
-            setColorFilter(Color.WHITE)
-            setPadding(dp(17), dp(17), dp(17), dp(17))
+            setColorFilter(iconColor)
+            setPadding(dp(10), dp(10), dp(10), dp(10))
             background = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.WHITE, iconColor, blendColors(iconColor, Color.BLACK, .34f))
+                intArrayOf(
+                    blendColors(Color.rgb(0x1B, 0x2D, 0x47), iconColor, .12f),
+                    Color.rgb(0x12, 0x1D, 0x30)
+                )
             ).apply {
-                cornerRadius = dp(21).toFloat()
-                setStroke(dp(1), alpha(Color.WHITE, .34f))
+                cornerRadius = dp(15).toFloat()
+                setStroke(dp(1), alpha(iconColor, .28f))
             }
-            elevation = dp(8).toFloat()
         }
-        panel.addView(icon, FrameLayout.LayoutParams(dp(76), dp(76), Gravity.END or Gravity.CENTER_VERTICAL).apply {
-            rightMargin = dp(20)
+        panel.addView(icon, FrameLayout.LayoutParams(dp(52), dp(52), Gravity.END or Gravity.CENTER_VERTICAL).apply {
+            rightMargin = dp(18)
         })
-        panel.pressable { editLesson(index) }
+        panel.pressable(onClick)
         return panel
     }
 
