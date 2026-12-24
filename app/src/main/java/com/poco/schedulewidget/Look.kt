@@ -20,7 +20,7 @@ data class Look(
         const val MATTE = 0
         const val GRADIENT = 1
         const val LIGHT = 2
-        val DEFAULT_ACCENT = Color.rgb(0x8B, 0x7C, 0xFF)
+        val DEFAULT_ACCENT = Color.rgb(0x0A, 0x84, 0xFF)
 
         fun load(c: Context): Look {
             val p = Schedule.prefs(c)

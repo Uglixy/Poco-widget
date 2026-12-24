@@ -141,14 +141,14 @@ class Toggle(context: Context, private var checked: Boolean, private var accent:
 
     fun toggle() = set(!checked, true)
 
-    override fun onMeasure(w: Int, h: Int) = setMeasuredDimension(context.dp(46), context.dp(28))
+    override fun onMeasure(w: Int, h: Int) = setMeasuredDimension(context.dp(51), context.dp(31))
 
     override fun onDraw(c: Canvas) {
         val d = context.dens
-        paint.color = if (checked) accent else Color.rgb(0x2A, 0x2D, 0x38)
-        c.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), 14 * d, 14 * d, paint)
+        paint.color = if (checked) accent else Color.rgb(0x39, 0x39, 0x3D)
+        c.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), 15.5f * d, 15.5f * d, paint)
         paint.color = Color.WHITE
-        c.drawCircle((14 + 18 * knob) * d, 14 * d, 11 * d, paint)
+        c.drawCircle((15.5f + 20 * knob) * d, 15.5f * d, 13.5f * d, paint)
     }
 }
 

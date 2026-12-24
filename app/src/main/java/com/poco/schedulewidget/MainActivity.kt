@@ -16,6 +16,8 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -44,10 +46,10 @@ import java.time.LocalDate
 private const val MP = ViewGroup.LayoutParams.MATCH_PARENT
 private const val WC = ViewGroup.LayoutParams.WRAP_CONTENT
 
-private val BG = Color.rgb(0x07, 0x08, 0x0B)
-private val CARD = Color.rgb(0x13, 0x15, 0x1C)
-private val CHIP = Color.rgb(0x1A, 0x1C, 0x25)
-private val DIM = Color.rgb(0x8A, 0x8F, 0xA3)
+private val BG = Color.BLACK
+private val CARD = Color.rgb(0x1C, 0x1C, 0x1E)
+private val CHIP = Color.rgb(0x2C, 0x2C, 0x2E)
+private val DIM = Color.rgb(0x8E, 0x8E, 0x93)
 
 class MainActivity : Activity() {
     private lateinit var pager: Pager
@@ -207,23 +209,31 @@ class MainActivity : Activity() {
     private fun lp(w: Int = MP, h: Int = WC, weight: Float = 0f, top: Int = 0, left: Int = 0) =
         LinearLayout.LayoutParams(w, h, weight).apply { setMargins(dp(left), dp(top), 0, 0) }
 
-    private fun card(padding: Int = 6) = column().apply {
-        background = round(CARD, 24)
+    private fun card(padding: Int = 0) = column().apply {
+        background = round(CARD, 14)
+        clipToOutline = true
         setPadding(dp(padding), dp(padding), dp(padding), dp(padding))
+        if (padding == 0) {
+            // Тонкие разделители с отступом слева, как в iOS.
+            dividerDrawable = InsetDrawable(GradientDrawable().apply {
+                setColor(Color.rgb(0x38, 0x38, 0x3A))
+                setSize(0, 1)
+            }, dp(16), 0, 0, 0)
+            showDividers = LinearLayout.SHOW_DIVIDER_MIDDLE
+        }
     }
 
-    private fun title(value: String) = text(value, 30f, face = display).apply { letterSpacing = -.02f }
+    private fun title(value: String) = text(value, 34f, face = display).apply { letterSpacing = -.025f }
 
-    private fun section(value: String) = text(value, 12f, DIM, bold).apply {
-        letterSpacing = .08f
-        setPadding(dp(8), 0, 0, dp(8))
+    private fun section(value: String) = text(value, 13f, DIM, regular).apply {
+        setPadding(dp(16), 0, 0, dp(8))
     }
 
-    private fun bigButton(value: String, onClick: () -> Unit) = text(value, 15f, face = bold).apply {
+    private fun bigButton(value: String, onClick: () -> Unit) = text(value, 17f, face = semi).apply {
         gravity = Gravity.CENTER
         setPadding(dp(12), dp(17), dp(12), dp(17))
         tint {
-            background = round(it, 18)
+            background = round(it, 14)
             setTextColor(on(it))
         }
         pressable(onClick)
@@ -233,17 +243,28 @@ class MainActivity : Activity() {
 
     private fun chips(labels: List<String>, selected: Int, radius: Int = 14, onSelect: (Int) -> Unit) = row().apply {
         var current = selected
+        // Обычные переключатели выглядят как сегменты iOS, дни — как кружки календаря.
+        val segmented = radius != 16
+        if (segmented) {
+            background = round(CARD, 10)
+            setPadding(dp(2), dp(2), dp(2), dp(2))
+        }
         val views = labels.mapIndexed { i, label ->
             text(label, 13f, face = bold).apply {
                 gravity = Gravity.CENTER
                 maxLines = 1
-                setPadding(0, dp(13), 0, dp(13))
-            }.also { addView(it, lp(0, WC, 1f, left = if (i == 0) 0 else 6)) }
+                setPadding(0, dp(if (segmented) 8 else 12), 0, dp(if (segmented) 8 else 12))
+            }.also { addView(it, lp(0, WC, 1f, left = if (i == 0 || segmented) 0 else 6)) }
         }
         tint { a ->
             views.forEachIndexed { i, v ->
-                v.background = round(if (i == current) a else CHIP, radius)
-                v.setTextColor(if (i == current) on(a) else if (radius == 16) DIM else Color.WHITE)
+                if (segmented) {
+                    v.background = round(if (i == current) Color.rgb(0x63, 0x63, 0x66) else Color.TRANSPARENT, 8)
+                    v.setTextColor(Color.WHITE)
+                } else {
+                    v.background = round(if (i == current) a else Color.TRANSPARENT, 20)
+                    v.setTextColor(if (i == current) on(a) else DIM)
+                }
             }
         }
         val mine = tints[building].last()
@@ -251,10 +272,10 @@ class MainActivity : Activity() {
     }
 
     private fun item(title: String, sub: String? = null, trailing: View? = null, onClick: () -> Unit) = row().apply {
-        minimumHeight = dp(56)
-        setPadding(dp(10), dp(8), dp(10), dp(8))
+        minimumHeight = dp(52)
+        setPadding(dp(16), dp(10), dp(16), dp(10))
         val texts = column()
-        texts.addView(text(title, 15f))
+        texts.addView(text(title, 16f, face = regular))
         if (sub != null) texts.addView(text(sub, 12f, DIM, regular), lp(top = 3))
         addView(texts, lp(0, WC, 1f))
         if (trailing != null) addView(trailing, lp(WC, WC, left = 10))
@@ -377,18 +398,18 @@ class MainActivity : Activity() {
             line.addView(value("${i + 1}"))
             val current = state.phase == Phase.LESSON && isToday && state.current == i
             // Фон непрозрачный, чтобы кнопки свайпа не просвечивали.
-            line.background = round(CARD, 18)
-            if (current) tint { line.background = round(mix(it, CARD, .2f), 18) }
+            line.background = round(CARD, 0)
+            if (current) tint { line.background = round(mix(it, CARD, .18f), 0) }
             if (lesson.cancelled) { texts.alpha = .45f; icon.alpha = .45f }
             val view: View = if (isToday) {
                 val actions = row()
                 fun action(label: String, color: Int, onClick: () -> Unit) {
                     val b = text(label, 12f, color, bold).apply {
                         gravity = Gravity.CENTER
-                        background = round(alpha(color, .16f), 14)
+                        background = round(mix(color, CARD, .22f), 0)
                         setOnClickListener { onClick() }
                     }
-                    actions.addView(b, lp(dp(92), MP, left = 6))
+                    actions.addView(b, lp(dp(92), MP))
                 }
                 action(if (lesson.cancelled) "Вернуть" else "Отменить\nсегодня", Color.rgb(0xFF, 0x6B, 0x4A)) {
                     Schedule.setCancelled(this, date, lesson.start, !lesson.cancelled)
@@ -728,7 +749,7 @@ class MainActivity : Activity() {
             setPadding(0, dp(20), 0, dp(8))
             pressable { change(Look()); rebuild() }
         })
-        root.addView(text("Версия 2.1", 12f, DIM, regular).apply { gravity = Gravity.CENTER })
+        root.addView(text("Версия 2.2", 12f, DIM, regular).apply { gravity = Gravity.CENTER })
     }
 
     private fun pickHoliday() {
