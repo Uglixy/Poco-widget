@@ -126,7 +126,7 @@ class WidgetPainter(private val context: Context) {
         val pv = if (h < 140) 10f else 14f
         val inner = w - 32
         val next = st.lessons.drop(st.current + 1)
-        val showPanel = look.next
+        val showPanel = look.next && !st.manualVacation
         val leftW = if (showPanel) min(194f, inner - 112f) else inner
         hero(16f, pv, 16 + leftW, h - pv)
         if (!showPanel) return
@@ -232,7 +232,9 @@ class WidgetPainter(private val context: Context) {
 
     private fun dayLabel() = if (st.tomorrow) "ЗАВТРА" else Schedule.DAY_FULL[st.day].uppercase()
 
-    private fun status() = when (st.phase) {
+    private fun status(): String {
+        if (st.manualVacation) return "КАНИКУЛЫ"
+        return when (st.phase) {
         Phase.LESSON -> "СЕЙЧАС УРОК"
         Phase.BREAK -> "ПЕРЕМЕНА"
         Phase.BEFORE -> "СКОРО УРОКИ"
@@ -240,9 +242,12 @@ class WidgetPainter(private val context: Context) {
         Phase.DONE -> dayLabel()
         Phase.DAYOFF -> if (st.day == 6) "ВОСКРЕСЕНЬЕ · ЧИЛЛ" else "ВЫХОДНОЙ"
         Phase.EMPTY -> ""
+        }
     }
 
-    private fun caption() = when (st.phase) {
+    private fun caption(): String {
+        if (st.manualVacation) return ""
+        return when (st.phase) {
         Phase.LESSON -> "до конца"
         Phase.BREAK -> "до начала"
         Phase.BEFORE, Phase.NIGHT -> if (st.current == 1 && st.lessons.firstOrNull()?.subject?.startsWith("✕ ") == true) "Можно поспать · начало в ${st.main?.let { hhmm(it.start) }.orEmpty()}" else if (st.phase == Phase.NIGHT && st.left != null) {
@@ -256,6 +261,7 @@ class WidgetPainter(private val context: Context) {
         } else "до урока"
         Phase.DONE -> if (st.tomorrow) "начало завтра" else "начало"
         else -> "начало · " + Schedule.DAY_SHORT[st.day]
+        }
     }
 
     private fun meta(): String {
@@ -271,7 +277,7 @@ class WidgetPainter(private val context: Context) {
 
     private fun header(l: Float, r: Float, top: Float) {
         val cy = top + 6.5f
-        val glyph = when (st.phase) {
+        val glyph = if (st.manualVacation) "🏖️" else when (st.phase) {
             Phase.LESSON -> "💓"
             Phase.BREAK -> "⚡"
             Phase.NIGHT -> "🌙"
@@ -295,7 +301,7 @@ class WidgetPainter(private val context: Context) {
         cv.drawText(glyph, l, cy + 4f, gp)
         gp.clearShadowLayer()
         val day = if (st.phase == Phase.DAYOFF && st.day == 6) "ВС" else Schedule.DAY_SHORT[st.day]
-        val vacation = VacationDate.days(context)
+        val vacation = if (st.manualVacation) null else VacationDate.days(context)
         val dayText = if (vacation != null) "$day · до каникул: $vacation дн." else day
         lineRight(dayText, r, cy, if (vacation != null) 118f else 30f, if (vacation != null) 9f else 11f, bold, dim)
         val statusColor = if ((st.phase == Phase.LESSON || st.phase == Phase.BREAK) && (st.left ?: Long.MAX_VALUE) <= 120) accent else accent
@@ -320,7 +326,18 @@ class WidgetPainter(private val context: Context) {
 
     private fun timer(x: Float, top: Float, size: Float): Float {
         val urgent = (st.phase == Phase.LESSON || st.phase == Phase.BREAK) && (st.left ?: Long.MAX_VALUE) <= 120
-        val p = textPaint(Typeface.DEFAULT_BOLD, size, if (urgent) Color.rgb(0xFF,0x6B,0x4A) else text, 0f)
+        val vacationGold = Color.rgb(0xF2, 0xC5, 0x62)
+        val p = textPaint(Typeface.DEFAULT_BOLD, if (st.manualVacation) min(size, 25f) else size,
+            if (st.manualVacation) vacationGold else if (urgent) Color.rgb(0xFF,0x6B,0x4A) else text, 0f)
+        if (st.manualVacation) {
+            val label = "Каникулы!"
+            if (timerText != null || context is android.app.Activity) {
+                cv.drawText(label, x, top + p.textSize * .928f, p)
+            } else {
+                spot = TimerSpot(x, top, p.textSize, p.color)
+            }
+            return p.measureText(label)
+        }
         val left = st.left
         if (left == null) {
             val value = st.main?.let { hhmm(it.start) }.orEmpty()
@@ -334,6 +351,10 @@ class WidgetPainter(private val context: Context) {
     }
 
     private fun segments(l: Float, r: Float, y: Float) {
+        if (st.manualVacation) {
+            vacationBar(l, r, y)
+            return
+        }
         val n = st.lessons.size
         if (n == 0) return
         val gap = 3f
@@ -355,6 +376,37 @@ class WidgetPainter(private val context: Context) {
             } else card(x, y, x + w, y + 5, 2.5f, color)
             x += w + gap
         }
+    }
+
+    private fun vacationBar(l: Float, r: Float, y: Float) {
+        val height = 6f
+        val rect = RectF(l, y, r, y + height)
+        val gold = Color.rgb(0xD9, 0xA9, 0x43)
+        fill.shader = null
+        fill.color = alpha(gold, .22f)
+        fill.setShadowLayer(7f, 0f, 0f, alpha(Color.rgb(0xFF, 0xD4, 0x78), .42f))
+        cv.drawRoundRect(rect, height / 2, height / 2, fill)
+        fill.clearShadowLayer()
+        val base = LinearGradient(l, y, r, y + height,
+            intArrayOf(Color.rgb(0xB8, 0x82, 0x2F), Color.rgb(0xF2, 0xC5, 0x62),
+                Color.rgb(0xFF, 0xE8, 0xA0), Color.rgb(0xD6, 0xA0, 0x3B)),
+            floatArrayOf(0f, .34f, .62f, 1f), Shader.TileMode.CLAMP)
+        fill.shader = base
+        cv.drawRoundRect(rect, height / 2, height / 2, fill)
+        fill.shader = null
+        // The highlight advances whenever the widget is naturally redrawn.
+        // No periodic background alarm is used, preserving battery life.
+        val progress = (System.currentTimeMillis() % 9000L) / 9000f
+        val center = l - (r - l) * .18f + (r - l) * 1.36f * progress
+        val shineWidth = max(10f, (r - l) * .16f)
+        fill.shader = LinearGradient(center - shineWidth, y, center + shineWidth, y + height,
+            intArrayOf(Color.TRANSPARENT, alpha(Color.WHITE, .08f), alpha(Color.rgb(0xFF, 0xF4, 0xC8), .78f),
+                alpha(Color.WHITE, .10f), Color.TRANSPARENT),
+            floatArrayOf(0f, .28f, .5f, .72f, 1f), Shader.TileMode.CLAMP)
+        cv.drawRoundRect(rect, height / 2, height / 2, fill)
+        fill.shader = null
+        fill.color = alpha(Color.WHITE, .32f)
+        cv.drawRoundRect(RectF(l + 2f, y + 1f, r - 2f, y + 1.1f), .5f, .5f, fill)
     }
 
     private fun iconBox(x: Float, y: Float, size: Float, subject: String, color: Int) {
