@@ -1,5 +1,7 @@
 package com.poco.schedulewidget
 
+import android.graphics.Color
+
 enum class Phase { LESSON, BREAK, BEFORE, NIGHT, DONE, DAYOFF, EMPTY }
 
 /**
