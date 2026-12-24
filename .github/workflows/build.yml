@@ -3,17 +3,33 @@ on:
   push:
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Inspect custom subject icon pack
+      - name: Import custom subject icons from ZIP
+        shell: bash
         run: |
-          unzip -l screenshots/icons.zip
-          echo "---- archive paths ----"
-          unzip -Z1 screenshots/icons.zip
+          set -euo pipefail
+          icon_dir="$RUNNER_TEMP/custom-subject-icons"
+          mkdir -p "$icon_dir" app/src/main/res/drawable-nodpi
+          unzip -oq -j screenshots/icons.zip 'png/*.png' -d "$icon_dir"
+
+          for name in algebra biologiya fizika geometriya russkiy literatura angliyskiy himiya geografiya istoriya obshchestvo informatika fizra obzr tehnologiya muzyka razgovory vis noch; do
+            source_icon="$icon_dir/$name.png"
+            test -s "$source_icon"
+            cp "$source_icon" "app/src/main/res/drawable-nodpi/sub_$name.png"
+          done
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/src/main/res/drawable-nodpi/sub_*.png
+          if ! git diff --cached --quiet; then
+            git commit -m "Import custom subject icons from screenshots [skip ci]"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
       - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v6.5.0

@@ -434,7 +434,6 @@ class MainActivity : Activity() {
             }
             val icon = ImageView(this).apply {
                 setImageResource(s.icon)
-                setColorFilter(iconColor)
                 setPadding(dp(8), dp(8), dp(8), dp(8))
                 background = GradientDrawable(
                     GradientDrawable.Orientation.TL_BR,
@@ -579,7 +578,6 @@ class MainActivity : Activity() {
 
         val icon = ImageView(this).apply {
             setImageResource(subject.icon)
-            setColorFilter(iconColor)
             setPadding(dp(10), dp(10), dp(10), dp(10))
             background = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,

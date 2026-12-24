@@ -319,13 +319,12 @@ class WidgetPainter(private val context: Context) {
         val glyph = if (st.manualVacation) VacationSeason.icon(st.vacationSeason) else when (st.phase) {
             Phase.LESSON -> "💓"
             Phase.BREAK -> "⚡"
-            Phase.NIGHT -> "🌙"
+            Phase.NIGHT -> ""
             Phase.BEFORE -> "☀️"
             Phase.DAYOFF -> if (st.day == 6) "🌴" else "☕"
             else -> "☕"
         }
         val pulse = if (st.phase == Phase.LESSON) (0.86f + 0.14f * kotlin.math.sin(System.currentTimeMillis() / 360.0).toFloat()) else 1f
-        val badgeSize = 17f
         fill.shader = RadialGradient(l + 7f, cy, 12f,
             intArrayOf(alpha(accent, .62f * pulse), alpha(accent, .08f * pulse), alpha(accent, 0f)),
             floatArrayOf(0f, .72f, 1f), Shader.TileMode.CLAMP)
@@ -333,12 +332,24 @@ class WidgetPainter(private val context: Context) {
         fill.shader = null
         fill.color = alpha(Color.BLACK, .18f)
         cv.drawCircle(l + 7f, cy + 1.5f, 6.5f, fill)
-        val gp = textPaint(Typeface.DEFAULT, 12f, text, 0f).apply {
-            setShadowLayer(2.5f, 0f, 1.2f, alpha(Color.BLACK, .45f))
-            alpha = (255 * pulse).toInt()
+        if (st.phase == Phase.NIGHT && !st.manualVacation) {
+            val nightIcon = context.getDrawable(R.drawable.sub_noch)?.mutate()
+            if (nightIcon != null) {
+                val iconSize = 15f
+                val left = (l + 7f - iconSize / 2f).toInt()
+                val top = (cy - iconSize / 2f).toInt()
+                nightIcon.alpha = (255 * pulse).toInt()
+                nightIcon.setBounds(left, top, left + iconSize.toInt(), top + iconSize.toInt())
+                nightIcon.draw(cv)
+            }
+        } else {
+            val gp = textPaint(Typeface.DEFAULT, 12f, text, 0f).apply {
+                setShadowLayer(2.5f, 0f, 1.2f, alpha(Color.BLACK, .45f))
+                alpha = (255 * pulse).toInt()
+            }
+            cv.drawText(glyph, l, cy + 4f, gp)
+            gp.clearShadowLayer()
         }
-        cv.drawText(glyph, l, cy + 4f, gp)
-        gp.clearShadowLayer()
         val day = if (st.phase == Phase.DAYOFF && st.day == 6) "ВС" else Schedule.DAY_SHORT[st.day]
         val vacation = if (st.manualVacation) null else VacationDate.days(context)
         val dayText = if (vacation != null) "$day · до каникул: $vacation дн." else day
@@ -470,29 +481,21 @@ class WidgetPainter(private val context: Context) {
         fill.shader = null
         fill.color = alpha(Color.BLACK, .16f)
         cv.drawOval(RectF(x + size * .18f, y + size * .80f, x + size * .84f, y + size * .96f), fill)
-        val g = size * .58f
-        drawIcon(Subjects.find(subject.removePrefix("✕ ").trim()).icon, x + (size - g) / 2, y + (size - g) / 2, g, Color.WHITE)
+        val g = size * .72f
+        drawIcon(Subjects.find(subject.removePrefix("✕ ").trim()).icon, x + (size - g) / 2, y + (size - g) / 2, g)
         fill.color = alpha(Color.WHITE, .48f)
         cv.drawOval(RectF(x + size * .17f, y + size * .12f, x + size * .42f, y + size * .21f), fill)
     }
 
-    private fun drawIcon(res: Int, x: Float, y: Float, size: Float, color: Int) {
-        fun pass(dx: Float, dy: Float, tint: Int, alphaValue: Int) {
-            val d = context.getDrawable(res)?.mutate() ?: return
-            d.setTint(tint)
-            d.alpha = alphaValue
-            cv.save()
-            cv.translate(x + dx, y + dy)
-            cv.scale(size / 96f, size / 96f)
-            d.setBounds(0, 0, 96, 96)
-            d.draw(cv)
-            cv.restore()
-        }
-        // Three aligned layers create a raised, softly bevelled glyph while
-        // keeping each subject replaceable through its drawable resource.
-        pass(0f, size * .055f, Color.BLACK, (Color.alpha(color) * .28f).toInt())
-        pass(-size * .018f, -size * .018f, Color.WHITE, (Color.alpha(color) * .24f).toInt())
-        pass(0f, 0f, color, Color.alpha(color))
+    private fun drawIcon(res: Int, x: Float, y: Float, size: Float) {
+        val drawable = context.getDrawable(res)?.mutate() ?: return
+        cv.save()
+        cv.translate(x, y)
+        cv.scale(size / 96f, size / 96f)
+        drawable.alpha = 255
+        drawable.setBounds(0, 0, 96, 96)
+        drawable.draw(cv)
+        cv.restore()
     }
 
     private fun card(l: Float, t: Float, r: Float, b: Float, radius: Float, color: Int) {
