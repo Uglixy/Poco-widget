@@ -96,7 +96,7 @@ class WidgetPainter(private val context: Context) {
             title(subject, l + icon + 10, rowTop + icon / 2, r - l - icon - 10, 19f)
         } else title(subject, l, rowTop + 11, r - l, 19f)
 
-        if (h >= 120) { segments(l, r, bottom - 5); bottom -= 5 + if (tight) 5 else 9 }
+        if (h >= 120 || st.manualVacation) { segments(l, r, bottom - 5); bottom -= 5 + if (tight) 5 else 9 }
         if (h >= 150) {
             line(caption(), l, bottom - 6.5f, r - l, 11f, regular, dim)
             bottom -= 13 + 2
@@ -114,7 +114,7 @@ class WidgetPainter(private val context: Context) {
         title(subject, l + icon + 10, rowTop + icon / 2, r - l - icon - 10, if (h < 120) 22f else 27f)
 
         var b = bottom
-        if (h >= 112) { segments(l, r, b - 5); b -= 5 + if (h < 130) 4 else 9 }
+        if (h >= 112 || st.manualVacation) { segments(l, r, b - 5); b -= 5 + if (h < 130) 4 else 9 }
         val size = if (h < 120) 26f else 32f
         val timerTop = b - size - 2
         val used = timer(l, timerTop, size)
