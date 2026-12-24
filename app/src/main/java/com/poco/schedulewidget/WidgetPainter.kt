@@ -91,7 +91,10 @@ class WidgetPainter(private val context: Context) {
         val titleSize = min(if (compact) 20f else 29f, w * if (compact) .22f else .16f)
         val titlePaint = textPaint(display, titleSize, Color.rgb(0xFF, 0xE2, 0xA0), -.02f)
         titlePaint.setShadowLayer(if (compact) 5f else 9f, 0f, 0f, alpha(Color.rgb(0xF2, 0xC5, 0x62), .38f))
-        val label = "Каникулы!"
+        val seasonLabel = VacationSeason.labels[st.vacationSeason.coerceIn(
+            VacationSeason.SUMMER, VacationSeason.SPRING
+        )]
+        val label = if (w >= 280f) "$seasonLabel каникулы" else "Каникулы!"
         val baseline = centerY - (titlePaint.ascent() + titlePaint.descent()) / 2
         val available = w - pad * 2
         val measured = titlePaint.measureText(label)
@@ -308,7 +311,13 @@ class WidgetPainter(private val context: Context) {
 
     private fun header(l: Float, r: Float, top: Float) {
         val cy = top + 6.5f
-        val glyph = if (st.manualVacation) "🏖️" else when (st.phase) {
+        val glyph = if (st.manualVacation) when (st.vacationSeason) {
+            VacationSeason.SUMMER -> "🏖️"
+            VacationSeason.AUTUMN -> "🍂"
+            VacationSeason.WINTER -> "❄️"
+            VacationSeason.SPRING -> "🌸"
+            else -> "🏖️"
+        } else when (st.phase) {
             Phase.LESSON -> "💓"
             Phase.BREAK -> "⚡"
             Phase.NIGHT -> "🌙"
