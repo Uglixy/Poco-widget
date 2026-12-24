@@ -52,7 +52,9 @@ class WidgetPainter(private val context: Context) {
         st = state
         this.look = look
         spot = null
-        timerText = if (drawTimer) state.left?.let { format(it) } else null
+        timerText = if (drawTimer) {
+            if (state.manualVacation) "Каникулы!" else state.left?.let { format(it) }
+        } else null
         val scale = min(density, kotlin.math.sqrt(1_400_000f / (w * h)))
         val bmp = Bitmap.createBitmap(max(1, (w * scale).toInt()), max(1, (h * scale).toInt()), Bitmap.Config.ARGB_8888)
         cv = Canvas(bmp)
@@ -331,8 +333,9 @@ class WidgetPainter(private val context: Context) {
             if (st.manualVacation) vacationGold else if (urgent) Color.rgb(0xFF,0x6B,0x4A) else text, 0f)
         if (st.manualVacation) {
             val label = "Каникулы!"
-            if (timerText != null || context is android.app.Activity) {
-                cv.drawText(label, x, top + p.textSize * .928f, p)
+            val rendered = timerText
+            if (rendered != null) {
+                cv.drawText(rendered, x, top + p.textSize * .928f, p)
             } else {
                 spot = TimerSpot(x, top, p.textSize, p.color)
             }
