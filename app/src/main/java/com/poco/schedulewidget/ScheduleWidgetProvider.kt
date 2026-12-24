@@ -127,8 +127,9 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             val event = pending(c, ACTION_EVENT, 2)
             am.cancel(tick)
             am.cancel(event)
-            val notify = Reminder.enabled(c)
+            val notify = Reminder.enabled(c) && !state.manualVacation
             if (!hasWidgets && !notify) return
+            if (state.manualVacation) return
 
             val now = LocalDateTime.now()
             val zone = ZoneId.systemDefault()
@@ -167,7 +168,7 @@ object Reminder {
     }
 
     fun check(c: Context) {
-        if (!enabled(c)) return
+        if (!enabled(c) || Schedule.prefs(c).getBoolean("manual_vacation", false)) return
         val now = LocalDateTime.now()
         val minute = now.hour * 60 + now.minute
         val dayIndex = now.dayOfWeek.value - 1
