@@ -515,7 +515,7 @@ class MainActivity : Activity() {
             addView(text(label, 10f, alpha(Color.WHITE, .78f), bold).apply {
                 letterSpacing = .10f
             })
-            addView(text(subject.name, 23f, Color.WHITE, display).apply {
+            addView(text(subject.name, 23f, Color.WHITE, this@MainActivity.display).apply {
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
                 letterSpacing = -.025f
@@ -862,11 +862,25 @@ class MainActivity : Activity() {
             Schedule.prefs(this).edit().putBoolean("focus_tomorrow", it).apply()
             saved()
         })
+        val vacationEnabled = Schedule.prefs(this).getBoolean("manual_vacation", false)
         widget.addView(toggleItem("Режим каникул", "Специальное оформление виджета на время каникул",
-            Schedule.prefs(this).getBoolean("manual_vacation", false)) { enabled ->
+            vacationEnabled) { enabled ->
             Schedule.prefs(this).edit().putBoolean("manual_vacation", enabled).apply()
             saved()
         })
+        if (vacationEnabled) {
+            val selectedSeason = Schedule.prefs(this)
+                .getInt("vacation_season", VacationSeason.SUMMER)
+                .coerceIn(VacationSeason.SUMMER, VacationSeason.SPRING)
+            widget.addView(text("ПЕРИОД КАНИКУЛ", 11f, DIM, bold).apply {
+                letterSpacing = .08f
+                setPadding(dp(10), dp(7), 0, 0)
+            })
+            widget.addView(chips(VacationSeason.labels, selectedSeason, 14) { season ->
+                Schedule.prefs(this).edit().putInt("vacation_season", season).apply()
+                saved()
+            }, lp(top = 8, left = 2))
+        }
         root.addView(widget)
 
         root.addView(section("РАСПИСАНИЕ"), lp(top = 16))
