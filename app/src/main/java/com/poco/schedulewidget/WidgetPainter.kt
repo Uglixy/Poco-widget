@@ -125,7 +125,9 @@ class WidgetPainter(private val context: Context) {
             line(caption(), l, bottom - 6.5f, r - l, 11f, regular, dim)
             bottom -= 13 + 2
         }
-        timer(l, bottom - if (tight) 28 else 34, if (tight) 26f else 32f)
+        val active = st.phase == Phase.LESSON || st.phase == Phase.BREAK
+        val timerSize = if (active) { if (tight) 26f else 32f } else 22f
+        timer(l, bottom - if (active && !tight) 34f else 27f, timerSize)
     }
 
     private fun hero(l: Float, top: Float, r: Float, bottom: Float) {
@@ -139,10 +141,13 @@ class WidgetPainter(private val context: Context) {
 
         var b = bottom
         if (h >= 112 || st.manualVacation) { segments(l, r, b - 5); b -= 5 + if (h < 130) 4 else 9 }
-        val size = if (h < 120) 26f else 32f
+        // Во время урока/перемены таймер остаётся главным акцентом.
+        // Вне учебного времени он становится компактной вторичной метрикой.
+        val active = st.phase == Phase.LESSON || st.phase == Phase.BREAK
+        val size = if (active) { if (h < 120) 26f else 32f } else 22f
         val timerTop = b - size - 2
         val used = timer(l, timerTop, size)
-        line(caption(), l + used + 7, timerTop + size - 7, r - l - used - 7, 11f, regular, dim)
+        line(caption(), l + used + 8, timerTop + size - 6, r - l - used - 8, 10f, regular, dim)
 
         val metaY = rowTop + icon + 6 + 7
         if (metaY + 8 <= timerTop) line(meta(), l, metaY, r - l, 11f, regular, dim)
