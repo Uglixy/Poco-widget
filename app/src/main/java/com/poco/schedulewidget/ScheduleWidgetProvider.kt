@@ -35,10 +35,21 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
 
         fun state(c: Context, now: LocalDateTime = LocalDateTime.now()): State {
             val today = now.dayOfWeek.value - 1
-            if (Schedule.prefs(c).getBoolean("manual_vacation", false)) {
+            val preferences = Schedule.prefs(c)
+            if (preferences.getBoolean("manual_vacation", false)) {
                 val lessons = if (today in 0..5) DayOverrides.apply(c, now.toLocalDate(), Schedule.lessons(c, today))
                     else Schedule.lessons(c, today)
-                return State(Phase.DAYOFF, today, lessons, 0, null, false, true)
+                val season = preferences.getInt("vacation_season", VacationSeason.SUMMER)
+                    .coerceIn(VacationSeason.SUMMER, VacationSeason.SPRING)
+                return State(
+                    phase = Phase.DAYOFF,
+                    day = today,
+                    lessons = lessons,
+                    current = 0,
+                    left = null,
+                    manualVacation = true,
+                    vacationSeason = season
+                )
             }
             val week = Schedule.week(c).toMutableList()
             if (today in 0..5) week[today] = DayOverrides.apply(c, now.toLocalDate(), week[today])
