@@ -19,7 +19,7 @@ object Subjects {
         Subject("Информатика", R.drawable.ic_informatics, c(0xFFA0B4FF), "Информ."),
         Subject("Физкультура", R.drawable.ic_pe, c(0xFFFFB866), "Физ-ра", listOf("физ-ра")),
         Subject("ОБЗР", R.drawable.ic_obzr, c(0xFF7EDC9A)),
-        Subject("Технология", R.drawable.ic_tools, c(0xFFE7A96B), "Технол.", listOf("труд")),
+        Subject("Технология", R.drawable.ic_tools, c(0xFFE7A96B), "Технол.", listOf("труд", "труд (технология)")),
         Subject("Музыка", R.drawable.ic_music, c(0xFFB69AFF)),
         Subject("Разговоры о важном", R.drawable.ic_chat, c(0xFF73B7FF), "Разговоры", listOf("ров"))
     )
